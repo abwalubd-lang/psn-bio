@@ -1,10 +1,10 @@
-:root{color-scheme:dark;--panel:#1b1c1e;--key:#292a2d;--key-hi:#383a3e;--line:#303135;--on:#50535a;--ink:#f3f3f1;--soft:#9b9ca1;--blue:#8fb4e8;--ease:cubic-bezier(.2,.8,.2,1);
+:root{color-scheme:dark;--panel:#151a22;--key:#222935;--key-hi:#313b4a;--line:#28303d;--on:#4a5769;--ink:#f3f3f1;--soft:#98a1ae;--blue:#7db4de;--ease:cubic-bezier(.2,.8,.2,1);
   --side:max(14px,calc((100vw - 780px)/2));--f:"PSN Symbols",-apple-system,BlinkMacSystemFont,"SF Arabic","IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--h:"PSN Symbols",Alexandria,"IBM Plex Sans Arabic",Tahoma,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
 html{background:#000}
-body::before{content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,#17181a,#0c0d0e 60%,#000)}
+body::before{content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 45%,#10161f,#080b10 60%,#000)}
 body{margin:0;text-align:center;color:var(--ink);font:15px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,pre{margin:0}
 h1,h2{font-family:var(--h);line-height:1.5}
@@ -19,15 +19,16 @@ a{color:var(--blue);text-underline-offset:4px}
 .edge::before,.edge::after{content:"";position:absolute;inset-inline:0;height:88px;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 .edge::before{top:0;-webkit-mask:linear-gradient(#000,#0000);mask:linear-gradient(#000,#0000)}
 .edge::after{bottom:0;-webkit-mask:linear-gradient(#0000,#000);mask:linear-gradient(#0000,#000)}
-header{position:relative;z-index:2;padding:calc(26px + env(safe-area-inset-top,0px)) var(--side) 14px}
-/* the trophy between the four shapes turns into whichever symbol is tapped */
-.stage{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,44px)}
-.stage svg{width:clamp(84px,18vw,140px);fill:none;stroke:#5d5f65;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
-#big{flex:none;display:grid;place-content:center;width:124px;height:128px;font-size:116px;line-height:1}
-#big.dark{text-shadow:0 0 3px #fff8}
-h1{margin-top:6px;font-size:clamp(25px,4.2vw,36px);font-weight:700}
+/* the store's map: logo in the empty north, title in the empty south */
+header{--w:min(960px,100vw);overflow-x:clip;position:relative;z-index:2;padding:calc(18px + env(safe-area-inset-top,0px)) var(--side) 4px}
+.logo{position:relative;z-index:1;display:block;width:calc(var(--w)*.29);height:auto;margin:0 auto calc(var(--w)*-.085)}
+.world{width:var(--w);aspect-ratio:1206/595;margin:0 calc(50% - var(--w)/2) calc(var(--w)*-.145);background:url(img/map.webp) center/100% 100%}
+.world svg{display:block;width:100%;fill:none;stroke:#a9cdec;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.world svg>path{opacity:.4;stroke-dasharray:2 6}
+.world g{stroke:#fff;stroke-width:2.4}
+h1{position:relative;margin-top:0;font-size:clamp(25px,4.2vw,36px);font-weight:700}
 header p{margin-top:2px;color:var(--soft)}
-header a{color:var(--ink)}
+header a{display:inline-block;padding:4px 12px;color:var(--ink)}
 
 /* the bio, as a small profile that stays in reach while symbols scroll */
 #editor{position:sticky;top:0;z-index:2;padding:8px var(--side)}
@@ -59,14 +60,14 @@ header a{color:var(--ink)}
 #designs{padding:52px var(--side) 0;scroll-margin-top:24px}
 #designs>h2{font-size:24px;font-weight:700}
 /* one ruled sheet, not a pile of cards */
-.cards{display:flex;flex-wrap:wrap;justify-content:center;margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#141517;overflow:hidden}
+.cards{display:flex;flex-wrap:wrap;justify-content:center;margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#0e1218;overflow:hidden}
 #saved,#ready{display:contents}
-article{display:flex;flex-direction:column;width:calc(100%/3);padding:12px 14px;box-shadow:0 0 0 .5px #3a3b40;transition:background .2s}
+article{display:flex;flex-direction:column;width:calc(100%/3);padding:12px 14px;box-shadow:0 0 0 .5px #2d3644;transition:background .2s}
 h3{font-size:13px;font-weight:500;color:var(--soft)}
 pre{flex:1;display:grid;place-content:center;min-height:140px;font:18px/1.75 var(--f);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;text-shadow:0 0 1px #fff6}
 article div{display:flex;gap:6px}
 article .copy{min-width:0;background:var(--key);color:var(--ink)}
-article div button{flex:1;padding-inline:4px;border-radius:10px;background:#1f2023}
+article div button{flex:1;padding-inline:4px;border-radius:10px;background:#181e27}
 article div button:not(.copy){color:var(--soft);font-size:14px}
 .gone pre,.gone h3,.gone div button:not(.del){opacity:.3;pointer-events:none}
 .gone .del{color:var(--blue)!important}
@@ -93,7 +94,11 @@ footer{display:grid;gap:4px;padding:44px var(--side) calc(96px + env(safe-area-i
 }
 @media(max-width:640px){
   header{padding-block:calc(14px + env(safe-area-inset-top,0px)) 6px}
-  #big{width:92px;height:90px;font-size:82px}
+  header{--w:122vw}
+  .logo{width:min(50vw,250px);margin-bottom:-7vw}
+  .world g{stroke-width:4}
+  .world svg{stroke-width:2}
+  header p{font-size:14px}
   h1{margin-top:0}
   .edge{box-shadow:inset 0 0 50px 4px #000}
   .edge::before,.edge::after{height:60px}

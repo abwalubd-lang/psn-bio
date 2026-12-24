@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مصمم بايو السوني</title>
-<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Centred dark charcoal page with a large trophy that turns into whichever symbol is tapped; it blurs into black at the screen edges, an empty bio in a small profile panel, a compact sheet of 363 symbols, and one ruled sheet of twelve ready-made bios that copy with one tap. Also called PS symbols, PSN About Me editor.">
+<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Centred dark charcoal page headed by the dpy plus store logo over a world map with flags of customer countries; it blurs into black at the screen edges, an empty bio in a small profile panel, a compact sheet of 363 symbols, and one ruled sheet of twelve ready-made bios that copy with one tap. Also called PS symbols, PSN About Me editor.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
@@ -14,13 +14,18 @@
 <body>
 <div class="edge" aria-hidden="true"></div>
 <header>
-  <div class="stage" aria-hidden="true">
-    <svg viewBox="0 0 126 56"><path d="M30 6l25 44H5z"/><circle cx="100" cy="28" r="23"/></svg>
-    <span id="big">&#xF8E3;</span>
-    <svg viewBox="0 0 126 56"><path d="M5 7l42 42M47 7L5 49"/><path d="M79 7h42v42H79z"/></svg>
+  <img class="logo" src="img/logo.webp" width="900" height="315" alt="متجر dpy بلس">
+  <div class="world" role="img" aria-label="خريطة العالم وعليها أعلام الدول اللي جربت نبذاتنا">
+    <svg viewBox="0 0 1206 595" aria-hidden="true">
+      <path id="us" d="M712 176Q560 84 250 148"/><path id="br" d="M716 214Q600 336 404 328"/><path id="jp" d="M734 190Q890 84 1046 158"/>
+      <g><path d="M0-9L10 8H-10z"/><animateMotion dur="11s" repeatCount="indefinite" calcMode="linear"><mpath href="#us"/></animateMotion></g>
+      <g><circle r="8"/><animateMotion dur="9s" begin="-3s" repeatCount="indefinite" calcMode="linear"><mpath href="#br"/></animateMotion></g>
+      <g><path d="M-7-7L7 7M7-7L-7 7"/><animateMotion dur="8s" begin="-5s" repeatCount="indefinite" calcMode="linear"><mpath href="#jp"/></animateMotion></g>
+    </svg>
   </div>
   <h1>صمّم نبذتك في السوني</h1>
-  <p>اختر رموزك وانسخها، أو خذ <a href="#designs">نبذة جاهزة</a>.</p>
+  <p>جرّبوها لاعبين من السعودية والخليج ومصر وأمريكا والبرازيل واليابان.</p>
+  <p><a href="#designs">خذ نبذة جاهزة</a></p>
 </header>
 
 <main>

@@ -104,6 +104,7 @@ function move(from, to) {
   });
 }
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+if (calm.matches) document.querySelector('.world svg').pauseAnimations();
 let drag = null;
 chips.addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b || e.button) return;
@@ -194,10 +195,7 @@ const el = (tag, text) => { const e = document.createElement(tag); e.textContent
 function symbol([h, name]) {
   const b = el('button', ch(h)); b.title = name; b.setAttribute('aria-label', name);
   b.className = (WIDE.has(h) ? 'w' : '') + (DARK.has(h) ? ' dark' : '');
-  b.onclick = () => {
-    insert(ch(h)); const big = $('big'); big.textContent = ch(h); big.className = DARK.has(h) ? 'dark' : '';
-    if (!calm.matches) big.animate([{ transform: 'scale(.8)', opacity: .3 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  };
+  b.onclick = () => insert(ch(h));
   return b;
 }
 function drawGrid() {
