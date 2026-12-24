@@ -19,3 +19,5 @@ python3 tools/build.py مجلد_الخطوط
 ## المصادر
 
 بعض الأشكال من Simple Icons (CC0) وMaterial Design Icons (Apache 2.0)، والحروف من Noto Sans (OFL). الشعارات ملك لأصحابها، والموقع غير تابع لسوني.
+
+لتحويل صورة شفافة إلى رمز ملون: `python3 tools/trace.py صورة.png tools/art/ID.json` ثم أعد البناء (يحتاج `pillow` و`vtracer`).

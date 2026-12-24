@@ -546,6 +546,12 @@ redo('sy5', fg(O(49.5, 50, 29.2, 6.8), R(20, 47, 59, 6), X(EL(49.5, 50, 14.2, 31
 redo('mi45', fg(X(BL, S('M13 11.5L86 85', 12.4, 'b')), S('M19 17.5L78 77', 8, 'b')))
 FF = D('M39 68V42H35V38H39V36.5Q39 25 50 25Q55 25 61 27V68H56V30.5Q53 29.3 50 29.3Q44 29.3 44 36.5V38H51V42H44V68Z'); redo('mi47', fg(FF))
 redo('mi48', fg(D('M39 68V42H35V38H39V36.5Q39 25 50 25Q55 25 58.7 26.7L57.3 30.7Q53.5 29.3 50 29.3Q44 29.3 44 36.5V38H61V68H56V42H44V68Z')))
+# symbols traced from a picture (tools/trace.py) replace the drawn ones
+for f in sorted(os.listdir(HERE + '/art')):
+    lay = []
+    for c, x, y, d in json.load(open(f'{HERE}/art/{f}'))['layers']:
+        q = Path(); D(d).draw(TransformPen(q.getPen(glyphSet=None), (1, 0, 0, 1, x, y))); lay.append((c, q))
+    redo(f[:-5], lay)
 # every symbol sits exactly where the console's own does
 for i, b in json.load(open(HERE + '/boxes.json')).items():
     L[i] = (*L[i][:2], place(L[i][2], *b), L[i][3])
