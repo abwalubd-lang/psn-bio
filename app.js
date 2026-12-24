@@ -121,7 +121,7 @@ function mode(s) {
   $('modeWrite').setAttribute('aria-pressed', !s); $('modeSort').setAttribute('aria-pressed', s); refresh();
 }
 const edit = f => () => { const t = pieces(); if (picked < 0) return; f(t); commit(t.join('')); };
-$('modeWrite').onclick = () => mode(false); $('modeSort').onclick = () => mode(true);
+$('modeWrite').onclick = () => mode(false); $('modeSort').onclick = () => { mode(true); $('editor').scrollIntoView({ block: 'nearest' }) };
 $('prev').onclick = () => move(picked, picked - 1); $('next').onclick = () => move(picked, picked + 1);
 $('dup').onclick = edit(t => t.splice(picked + 1, 0, t[picked++]));
 $('del').onclick = edit(t => { t.splice(picked, 1); picked = Math.min(picked, t.length - 1) });
