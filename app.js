@@ -156,9 +156,9 @@ async function copy(text, button) {
     document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch {} t.remove();
   }
   if (!ok) return say('ما انتسخ، حدد النص وانسخه يدوياً');
-  document.querySelectorAll('.copy.done').forEach(b => { b.classList.remove('done'); b.textContent = 'نسخ' });
-  button.classList.add('done'); button.textContent = 'تم النسخ'; navigator.vibrate?.(10); say('الصقه في نبذة ملفك بالسوني');
-  clearTimeout(button.timer); button.timer = setTimeout(() => { button.classList.remove('done'); button.textContent = 'نسخ' }, 3000);
+  document.querySelectorAll('.copy.done').forEach(b => { b.classList.remove('done'); b.textContent = 'نســـخ' });
+  button.classList.add('done'); button.textContent = 'تم النســـخ'; navigator.vibrate?.(10); say('الصقه في نبذة ملفك بالسوني');
+  clearTimeout(button.timer); button.timer = setTimeout(() => { button.classList.remove('done'); button.textContent = 'نســـخ' }, 3000);
 }
 $('copy').onclick = () => copy(bio.value, $('copy'));
 let saved = store.get('saved', []);
@@ -166,7 +166,7 @@ function card({ name, text }, remove) {
   const box = document.createElement('article'), row = document.createElement('div');
   const add = (to, tag, t, c = '') => { const e = document.createElement(tag); e.textContent = t; e.className = c; to.append(e); return e };
   add(box, 'h3', name); add(box, 'pre', text); box.append(row);
-  const c = add(row, 'button', 'نسخ', 'copy'); c.setAttribute('aria-label', 'نسخ ' + name); c.onclick = () => copy(text, c);
+  const c = add(row, 'button', 'نســـخ', 'copy'); c.setAttribute('aria-label', 'نسخ ' + name); c.onclick = () => copy(text, c);
   add(row, 'button', 'عدّل').onclick = () => { if (sorting) mode(false); commit(text); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); say('عدّل عليه براحتك') };
   if (remove) { const b = add(row, 'button', 'حذف', 'del'); b.onclick = () => remove(box, b) }
   return box;
