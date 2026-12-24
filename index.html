@@ -4,53 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مصمم بايو السوني</title>
-<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Minimal pure black page in one column: the bio on top, one copy button, then the 363 symbols by type, with ready-made and saved designs behind one button. Also called PS symbols, PSN About Me editor.">
+<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Black page with PlayStation shapes drawn behind the title, an empty bio inside a small profile card, a compact sheet of 363 symbols, and twelve coloured ready-made bios that copy with one tap. Also called PS symbols, PSN About Me editor.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="symbols-font.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>بايو السوني</h1>
-  <button id="open">التصاميم</button>
+  <svg class="art" viewBox="0 0 760 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M84 24l52 92H32z" stroke="#6fa39a"/><circle cx="184" cy="142" r="36" stroke="#b0707a"/>
+    <path d="M556 18l66 66M622 18l-66 66" stroke="#7489b5"/><rect x="646" y="78" width="80" height="80" stroke="#a77c9e"/>
+  </svg>
+  <h1>صمّم نبذتك في السوني</h1>
+  <p>اختر رموزك وانسخها، أو خذ <a href="#designs">نبذة جاهزة</a>.</p>
 </header>
 
 <main>
   <div id="editor">
     <div class="panel">
-      <textarea id="bio" dir="auto" rows="3" spellcheck="false" autocomplete="off" aria-label="نص البايو" placeholder="اكتب، أو اختر رمز من تحت"></textarea>
+      <div class="who">
+        <span class="face" aria-hidden="true">&#xF874;</span>
+        <h2>نبذتك</h2>
+        <button id="copy" class="copy">نسخ</button>
+      </div>
+      <textarea id="bio" dir="rtl" rows="3" spellcheck="false" autocomplete="off" aria-label="نص النبذة" placeholder="اصنع نبذتك من هنا"></textarea>
       <div id="chips" hidden aria-label="ترتيب الرموز"></div>
       <div class="keys" id="writeTools">
-        <button id="space">مسافة</button><button id="line">سطر</button><button id="back">حذف</button><button id="undo">تراجع</button><button id="sort">ترتيب</button>
+        <button id="space">مسافة</button><button id="line">سطر</button><button id="back">حذف</button><button id="undo">تراجع</button><button id="sort">ترتيب</button><button id="save">حفظ</button>
       </div>
       <div class="keys" id="sortTools" hidden>
         <button id="prev">قدّم</button><button id="next">أخّر</button><button id="dup">كرّر</button><button id="del">حذف</button><button id="end">تم</button>
       </div>
     </div>
-    <button id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span>نسخ</span></button>
-    <div id="tabs" role="group" aria-label="نوع الرموز"></div>
   </div>
 
   <section id="picker" aria-label="الرموز">
-    <div class="find"><h2 id="name"></h2><input id="q" type="search" placeholder="بحث" aria-label="بحث في الرموز"></div>
+    <div id="tabs" role="group" aria-label="نوع الرموز"></div>
+    <div class="find"><h2 id="name"></h2><input id="q" type="search" placeholder="ابحث عن رمز" aria-label="بحث في الرموز"></div>
     <div id="grid"></div>
   </section>
 </main>
 
+<section id="designs">
+  <h2>جاهزة للنسخ</h2>
+  <div class="cards"><div id="saved"></div><div id="ready"></div></div>
+</section>
+
 <footer>
-  <p>الصقه في نبذة ملفك من تطبيق PlayStation. طبيعي تطلع الرموز مربعات في الجوال، وشكلها الصحيح يظهر على السوني.</p>
+  <p>طبيعي تطلع الرموز مربعات في الجوال. شكلها الصحيح يظهر على السوني.</p>
   <p>موقع مستقل غير تابع لشركة سوني، والشعارات ملك لأصحابها.</p>
 </footer>
-
-<dialog id="sheet" aria-labelledby="sheetName">
-  <div class="top"><h2 id="sheetName">التصاميم</h2><button id="close">إغلاق</button></div>
-  <button id="save" class="wide">احفظ البايو الحالي</button>
-  <div class="cards" id="saved"></div>
-  <h3>جاهزة</h3>
-  <div class="cards" id="ready"></div>
-</dialog>
 <p id="msg" role="status"></p>
 <script src="symbols.js"></script>
 <script src="app.js"></script>

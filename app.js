@@ -12,21 +12,28 @@ const WIDE = new Set(GROUPS.find(g => g.id === 'lo').items.map(i => i[0]));
 const isSym = c => NAMES.has(c) || /\p{Co}/u.test(c);
 
 const READY = [
-  '{F882} {F883} {F881} {F880}\n{F875} PlayStation {F875}\n{F8E3} Platinum Hunter {F8E3}',
-  '{EFDD}\n{F8B6} PS Plus\n{F874} Online\n{EFF9} Mic on',
-  '{F87E} السعودية\n{F8E3} 12  {F8E2} 80  {F8E1} 240\n{F8BF} الخاص مقفل',
-  '{EFE3} discord\n{F870} twitch\n{F86E} youtube',
-  '{F888}{F889} {F884}{F885}{F886}{F887} {F88B}{F88C}\n{F878} {F878} {F878} {EFAC} {EFAB}',
-  '{F8DD} ارسل قبل الإضافة\n{F87B} متصل  {F876} بالليل\n{EFD4} بدون سب',
-].map(make);
+  ['صياد البلاتينيوم', '#1d3357', "{F8E3} PLATINUM {F8E3}\n{F8E2} {F8E1} {F8E0} {EFE8}\n{EFAA} {EFAA} {EFAA} {EFAA} {EFAA}"],
+  ['من أيام PS one', '#3a3030', "{EFDE}\n{F8BC} {F8ED}\n{F8EE} {EFDD}\n{F883} {F880} {F881} {F882}"],
+  ['طاقتي اليوم', '#1f3d35', "{F8D3} قيمز\n{F8D1} دوام\n{F8D0} نوم"],
+  ['شفرة سرية', '#33264a', "{F888} {F88B} {F889} {F88C}\n{F884} {F885} {F886} {F887}\n{F883} {F880} {F881} {F882}"],
+  ['حالتي', '#22383f', "{F87B} متصل الحين\n{F876} ألعب بالليل\n{EFF9} المايك شغال"],
+  ['قوانين اللعب', '#46272b', "{F87D} احترام\n{F87D} روح رياضية\n{EFD4} سب وزعل"],
+  ['تقييمي', '#453619', "قصة {EFAA}{EFAA}{EFAA}{EFAA}{EFAA}\nأونلاين {EFAA}{EFAA}{EFAA}{EFAC}{EFAB}\nصبر {EFAA}{EFAB}{EFAB}{EFAB}{EFAB}"],
+  ['حساباتي', '#2b2c52', "{EFE3} discord\n{F870} twitch\n{F86E} youtube"],
+  ['نينجا', '#2c2f33', "{EFFA}\nSILENT MODE\n{F8E9} {EFAE} {EFA6}"],
+  ['قلب اللعبة', '#4a2438', "{EFA9} {EFBD} {F875} {EFBD} {EFA9}\nLOVE THE GAME\n{EFCE}"],
+  ['المركز الأول', '#4a3a1c', "{F866}\nTOP PLAYER\n{F8E2} {F8E2} {F8E2}"],
+  ['ارفع الصوت', '#173d47', "{F8E9} {F8D5} {EFB8} {F8D7}\nVOLUME UP\n{F8D7} {EFB8} {F8D5} {F8E9}"],
+].map(([name, tint, text]) => ({ name, tint, text: make(text) }));
 
 // ---------- history ----------
 let past = [], future = [], shown = '', typingAt = 0;
 let sel = [0, 0], picked = -1, sorting = false, timer;
-function say(t) { ($('sheet').open ? $('sheet') : document.body).append($('msg')); $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 2600) }
+function say(t) { $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 2600) }
 function refresh() {
   $('undo').disabled = !past.length;
-  store.set('draft', bio.value);
+  bio.dir = bio.value ? 'auto' : 'rtl'; $('copy').disabled = $('save').disabled = $('sort').disabled = !bio.value;
+  try { sessionStorage.setItem('psnbio.now', bio.value) } catch {}
   if (sorting) drawChips();
 }
 function commit(text, caret = text.length, merge = false) {
@@ -125,7 +132,7 @@ chips.addEventListener('click', e => {      // keyboard activation only; pointer
 });
 function mode(s) {
   sorting = s; picked = -1; $('editor').classList.toggle('sorting', s); bio.hidden = s; chips.hidden = !s; $('sortTools').hidden = !s;
-  $('writeTools').hidden = $('picker').hidden = $('tabs').hidden = s; refresh();
+  $('writeTools').hidden = $('picker').hidden = $('designs').hidden = s; if (s) scrollTo({ top: 0, behavior: 'instant' }); refresh();
 }
 const edit = f => () => { const t = pieces(); if (picked < 0) return; f(t); commit(t.join('')); };
 $('sort').onclick = () => { mode(true); if (bio.value) say('اسحب أي رمز لمكانه') };
@@ -141,30 +148,31 @@ $('back').onclick = () => {
 };
 
 // ---------- copy and save ----------
-let copied;
-async function copy(text) {
-  if (!text) return say('البايو فاضي');
+async function copy(text, button) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true } catch {
     const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0';
     document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch {} t.remove();
   }
-  if (!ok) return say('ما انتسخ، انسخه يدوياً');
-  const done = on => { $('copy').classList.toggle('done', on); $('copy').lastElementChild.textContent = on ? 'تم النسخ' : 'نسخ' };
-  say('الصقه في نبذة ملفك'); done(true); navigator.vibrate?.(10); clearTimeout(copied); copied = setTimeout(done, 3000, false);
+  if (!ok) return say('ما انتسخ، حدد النص وانسخه يدوياً');
+  document.querySelectorAll('.copy.done').forEach(b => { b.classList.remove('done'); b.textContent = 'نسخ' });
+  button.classList.add('done'); button.textContent = 'تم النسخ'; navigator.vibrate?.(10); say('الصقه في نبذة ملفك بالسوني');
+  clearTimeout(button.timer); button.timer = setTimeout(() => { button.classList.remove('done'); button.textContent = 'نسخ' }, 3000);
 }
-$('copy').onclick = () => copy(bio.value);
+$('copy').onclick = () => copy(bio.value, $('copy'));
 let saved = store.get('saved', []);
-function card(text, remove) {
-  const a = document.createElement('article'), p = document.createElement('button');
-  p.textContent = text; p.className = 'use'; p.title = 'استخدم هذا التصميم';
-  p.onclick = () => { picked = -1; commit(text); $('sheet').close(); scrollTo({ top: 0 }); say('انحط، وتقدر تتراجع') };
-  a.append(p);
-  if (remove) { const b = document.createElement('button'); b.textContent = 'حذف'; b.onclick = () => remove(a, b); a.append(b) }
-  return a;
+function card({ name, tint, text }, remove) {
+  const box = document.createElement('article'), row = document.createElement('div');
+  const add = (to, tag, t, c = '') => { const e = document.createElement(tag); e.textContent = t; e.className = c; to.append(e); return e };
+  if (tint) box.style.setProperty('--tint', tint);
+  add(box, 'h3', name); add(box, 'pre', text); box.append(row);
+  const c = add(row, 'button', 'نسخ', 'copy'); c.setAttribute('aria-label', 'نسخ ' + name); c.onclick = () => copy(text, c);
+  add(row, 'button', 'عدّل').onclick = () => { if (sorting) mode(false); commit(text); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); say('عدّل عليه براحتك') };
+  if (remove) { const b = add(row, 'button', 'حذف', 'del'); b.onclick = () => remove(box, b) }
+  return box;
 }
 function drawSaved() {
-  $('saved').replaceChildren(...saved.map(t => card(t, (box, b) => {
+  $('saved').replaceChildren(...saved.map(t => card({ name: 'محفوظ عندك', text: t }, (box, b) => {
     const at = saved.indexOf(t);
     if (at < 0) { saved.splice(box.at, 0, t); store.set('saved', saved); return drawSaved() }
     box.at = at; saved.splice(at, 1); store.set('saved', saved); box.classList.add('gone'); b.textContent = 'استرجاع';
@@ -172,9 +180,9 @@ function drawSaved() {
   })));
 }
 $('save').onclick = () => {
-  const t = bio.value; if (!t.trim()) return say('البايو فاضي');
+  const t = bio.value; if (!t.trim()) return;
   if (saved.includes(t)) return say('محفوظ من قبل');
-  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ' : 'المتصفح ما يسمح بالحفظ');
+  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ مع التصاميم الجاهزة' : 'المتصفح ما يسمح بالحفظ');
 };
 
 // ---------- symbol picker ----------
@@ -207,12 +215,10 @@ $('tabs').append(...GROUPS.map(g => {
   return b;
 }));
 $('q').addEventListener('input', drawGrid);
-$('open').onclick = () => $('sheet').showModal();
-$('close').onclick = () => $('sheet').close();
-$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close() });
 
 // ---------- start ----------
-shown = bio.value = store.get('draft', null) ?? READY[0]; sel = [shown.length, shown.length];
-$('ready').replaceChildren(...READY.map(t => card(t)));
+try { localStorage.removeItem('psnbio.draft'); shown = bio.value = sessionStorage.getItem('psnbio.now') || '' } catch {}
+sel = [shown.length, shown.length];
+$('ready').replaceChildren(...READY.map(d => card(d)));
 drawSaved(); drawGrid(); refresh();
 }
