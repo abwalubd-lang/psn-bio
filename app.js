@@ -28,7 +28,6 @@ function refresh() {
   const n = [...bio.value].length;
   $('count').textContent = `${n} حرف`;
   $('undo').disabled = !past.length;
-  $('redo').disabled = !future.length;
   store.set('draft', bio.value);
   if (sorting) drawChips();
 }
@@ -117,15 +116,15 @@ chips.addEventListener('click', e => {      // keyboard activation only; pointer
   const b = e.target.closest('button'); if (b && e.detail === 0) { picked = +b.dataset.i; drawChips(); chips.querySelector(`[data-i="${picked}"]`)?.focus() }
 });
 function mode(s) {
-  sorting = s; picked = -1; $('editor').classList.toggle('sorting', s); bio.hidden = s; chips.hidden = !s; $('writeTools').hidden = s; $('sortTools').hidden = !s;
-  $('modeWrite').setAttribute('aria-pressed', !s); $('modeSort').setAttribute('aria-pressed', s); refresh();
+  sorting = s; picked = -1; $('editor').classList.toggle('sorting', s); bio.hidden = s; chips.hidden = !s; $('sortTools').hidden = !s;
+  $('sort').setAttribute('aria-pressed', s); $('sort').textContent = s ? 'تم' : 'ترتيب'; refresh();
 }
 const edit = f => () => { const t = pieces(); if (picked < 0) return; f(t); commit(t.join('')); };
-$('modeWrite').onclick = () => mode(false); $('modeSort').onclick = () => { mode(true); $('editor').scrollIntoView({ block: 'nearest' }); if (bio.value) say('اسحب أي رمز لمكانه') };
+$('sort').onclick = () => { mode(!sorting); if (sorting && bio.value) say('اسحب أي رمز لمكانه') };
 $('prev').onclick = () => move(picked, picked - 1); $('next').onclick = () => move(picked, picked + 1);
 $('dup').onclick = edit(t => t.splice(picked + 1, 0, t[picked++]));
 $('del').onclick = edit(t => { t.splice(picked, 1); picked = Math.min(picked, t.length - 1) });
-$('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
+$('undo').onclick = () => travel(past, future);
 $('space').onclick = () => insert(' '); $('line').onclick = () => insert('\n');
 $('back').onclick = () => {
   let [a, b] = sel; if (a === b) a -= ([...bio.value.slice(0, a)].pop() || '').length;
@@ -134,6 +133,7 @@ $('back').onclick = () => {
 $('clear').onclick = () => { commit(''); say('انمسح، وتقدر تتراجع') };
 
 // ---------- copy and save ----------
+let copied;
 async function copy(text) {
   if (!text) return say('البايو فاضي');
   let ok = false;
@@ -141,18 +141,18 @@ async function copy(text) {
     const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0';
     document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch {} t.remove();
   }
-  say(ok ? 'تم النسخ' : 'ما انتسخ، انسخه يدوياً');
+  if (!ok) return say('ما انتسخ، انسخه يدوياً');
+  say('الصقه في السوني'); $('copy').textContent = 'تم النسخ'; clearTimeout(copied); copied = setTimeout(() => $('copy').textContent = 'نسخ', 2600);
 }
 $('copy').onclick = () => copy(bio.value);
 let saved = store.get('saved', []);
-function card(text, extra) {
-  const a = document.createElement('article'), p = document.createElement('pre'), d = document.createElement('div');
-  p.textContent = text;
-  const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; d.append(b) };
-  btn('استخدمه', () => { picked = -1; commit(text); say('انحط في المحرر'); $('editor').scrollIntoView({ block: 'start' }) });
-  btn('نسخ', () => copy(text));
-  if (extra) btn('حذف', extra);
-  a.append(p, d); return a;
+function card(text, remove) {
+  const a = document.createElement('article'), p = document.createElement('button');
+  p.textContent = text; p.className = 'use'; p.title = 'استخدم هذا التصميم';
+  p.onclick = () => { picked = -1; commit(text); say('تقدر تعدل عليه الحين'); scrollTo({ top: 0 }) };
+  a.append(p);
+  if (remove) { const b = document.createElement('button'); b.textContent = 'حذف'; b.onclick = remove; a.append(b) }
+  return a;
 }
 function drawSaved() {
   $('mine').hidden = !saved.length;
@@ -165,37 +165,32 @@ $('save').onclick = () => {
 };
 
 // ---------- symbol picker ----------
-let recent = store.get('recent', []), tab = 'mi';
-const ALL = GROUPS.flatMap(g => g.items);
+let recent = store.get('recent', []);
+const ALL = GROUPS.flatMap(g => g.items), BY = new Map(ALL.map(i => [i[0], i]));
+const DARK = new Set(['EFE8', 'EF91', 'F8E6', 'F8E4', 'F8E5', 'EFA5']);
 const plain = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْ]/g, '');
-function drawTabs() {
-  const list = [...(recent.length ? [{ id: 'recent', name: 'آخر المستخدم' }] : []), ...GROUPS];
-  $('tabs').replaceChildren(...list.map(g => {
-    const b = document.createElement('button'); b.textContent = g.name; b.dataset.id = g.id;
-    b.setAttribute('aria-pressed', !$('q').value.trim() && g.id === tab);
-    b.onclick = () => { tab = g.id; $('q').value = ''; drawTabs(); drawGrid(); $('tabs').querySelector(`[data-id=${tab}]`).scrollIntoView({ block: 'nearest', inline: 'center' }) };
-    return b;
-  }));
+const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
+function symbol([h, name]) {
+  const b = el('button', ch(h)); b.title = name; b.setAttribute('aria-label', name);
+  b.className = (WIDE.has(h) ? 'w' : '') + (DARK.has(h) ? ' dark' : '');
+  b.onclick = () => { insert(ch(h)); recent = [h, ...recent.filter(x => x !== h)].slice(0, 24); store.set('recent', recent) };
+  return b;
 }
 function drawGrid() {
-  const words = plain($('q').value).split(/\s+/).filter(Boolean);
-  const items = words.length ? ALL.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) })
-    : tab === 'recent' ? recent.map(h => ALL.find(i => i[0] === h)).filter(Boolean) : GROUPS.find(g => g.id === tab).items;
-  $('none').hidden = items.length > 0;
-  $('grid').replaceChildren(...items.map(([h, name]) => {
-    const b = document.createElement('button'); b.textContent = ch(h); b.title = name; b.setAttribute('aria-label', name);
-    if (WIDE.has(h)) b.className = 'w';
-    b.onclick = () => {
-      insert(ch(h)); const had = recent.length;
-      recent = [h, ...recent.filter(x => x !== h)].slice(0, 32); store.set('recent', recent); if (!had) drawTabs();
-    };
-    return b;
-  }));
+  const words = plain($('q').value).split(/\s+/).filter(Boolean), cat = $('cat').value;
+  const last = { id: 'recent', name: 'آخر المستخدم', items: recent.map(h => BY.get(h)).filter(Boolean) };
+  const groups = (cat === 'all' || words.length ? [...(words.length || !last.items.length ? [] : [last]), ...GROUPS] : GROUPS.filter(g => g.id === cat))
+    .map(g => ({ ...g, items: g.items.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) })).filter(g => g.items.length);
+  $('grid').replaceChildren(...groups.flatMap(g => [...(cat === 'all' || words.length ? [el('h3', g.name)] : []), ...g.items.map(symbol)]));
+  if (!groups.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم'));
+  $('grid').scrollTop = 0;
 }
-$('q').addEventListener('input', () => { drawTabs(); drawGrid() });
+$('cat').append(...[{ id: 'all', name: 'كل الرموز' }, ...GROUPS].map(g => { const o = el('option', g.name); o.value = g.id; return o }));
+$('q').addEventListener('input', drawGrid);
+$('cat').addEventListener('change', () => { $('q').value = ''; drawGrid() });
 
 // ---------- start ----------
 shown = bio.value = store.get('draft', null) ?? READY[0]; sel = [shown.length, shown.length];
-$('ready').replaceChildren(...READY.map(t => card(t)));
-drawSaved(); drawTabs(); drawGrid(); refresh();
+$('ready').replaceChildren(...READY.slice(1).map(t => card(t)));
+drawSaved(); drawGrid(); refresh();
 }
