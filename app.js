@@ -11,20 +11,6 @@ const NAMES = new Map(GROUPS.flatMap(g => g.items.map(([h, n]) => [ch(h), n])));
 const WIDE = new Set(GROUPS.find(g => g.id === 'lo').items.map(i => i[0]));
 const isSym = c => NAMES.has(c) || /\p{Co}/u.test(c);
 
-const READY = [
-  ['صياد البلاتينيوم', "{F8E3} PLATINUM {F8E3}\n{F8E2} {F8E1} {F8E0} {EFE8}\n{EFAA} {EFAA} {EFAA} {EFAA} {EFAA}"],
-  ['من أيام PS one', "{EFDE}\n{F8BC} {F8ED}\n{F8EE} {EFDD}\n{F883} {F880} {F881} {F882}"],
-  ['طاقتي اليوم', "{F8D3} GAMING\n{F8D1} WORK\n{F8D0} SLEEP"],
-  ['شفرة سرية', "{F888} {F88B} {F889} {F88C}\n{F884} {F885} {F886} {F887}\n{F883} {F880} {F881} {F882}"],
-  ['حالتي', "{F87B} Online now\n{F876} Night player\n{EFF9} Mic on"],
-  ['قوانين اللعب', "{F87D} Respect\n{F87D} Good vibes\n{EFD4} No toxicity"],
-  ['تقييمي', "Story {EFAA}{EFAA}{EFAA}{EFAA}{EFAA}\nOnline {EFAA}{EFAA}{EFAA}{EFAC}{EFAB}\nPatience {EFAA}{EFAB}{EFAB}{EFAB}{EFAB}"],
-  ['حساباتي', "{EFE3} discord\n{F870} twitch\n{F86E} youtube"],
-  ['نينجا', "{EFFA}\nSILENT MODE\n{F8E9} {EFAE} {EFA6}"],
-  ['قلب اللعبة', "{EFA9} {EFBD} {F875} {EFBD} {EFA9}\nLOVE THE GAME\n{EFCE}"],
-  ['المركز الأول', "{F866}\nTOP PLAYER\n{F8E2} {F8E2} {F8E2}"],
-  ['ارفع الصوت', "{F8E9} {F8D5} {EFB8} {F8D7}\nVOLUME UP\n{F8D7} {EFB8} {F8D5} {F8E9}"],
-].map(([name, text]) => ({ name, text: make(text) }));
 
 // ---------- history ----------
 let past = [], future = [], shown = '', typingAt = 0;
@@ -234,7 +220,16 @@ $('q').addEventListener('focus', () => { if (matchMedia('(max-width:640px)').mat
 // ---------- start ----------
 try { localStorage.removeItem('psnbio.draft'); shown = bio.value = sessionStorage.getItem('psnbio.now') || '' } catch {}
 sel = [shown.length, shown.length];
-$('ready').replaceChildren(...READY.map(d => card(d)));
+let mood = 0;
+const rise = (e, i) => calm.matches || e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 30, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
+function drawReady() {
+  $('ready').replaceChildren(...DESIGNS[mood][1].map(([name, text]) => card({ name, text: make(text) })));
+  [...$('moods').children].forEach((b, i) => b.setAttribute('aria-pressed', i === mood));
+}
+$('moods').append(...DESIGNS.map(([name], i) => {
+  const b = el('button', name); b.onclick = () => { if (i === mood) return; mood = i; drawReady(); [...$('ready').children].forEach(rise) }; return b;
+}));
+drawReady();
 drawSaved(); drawGrid(); refresh();
 $('year').textContent = Math.max(2026, new Date().getFullYear());
 if (!calm.matches) {

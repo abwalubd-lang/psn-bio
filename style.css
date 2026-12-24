@@ -73,6 +73,9 @@ header p{margin-top:2px;color:var(--soft)}
 
 #designs{padding:52px var(--side) 0;scroll-margin-top:24px}
 #designs>h2{font-size:32px;font-weight:700}
+#moods{display:flex;justify-content:center;gap:6px;margin:10px auto 0;max-width:460px}
+#moods button{flex:1;border-radius:10px;color:var(--soft);font-size:18px}
+#moods [aria-pressed=true]{background:var(--key);color:var(--ink)}
 /* one ruled sheet, not a pile of cards */
 .cards{display:flex;flex-wrap:wrap;justify-content:center;margin-top:14px;border:1px solid var(--line);border-radius:14px;background:#0e1218;overflow:hidden}
 #saved,#ready{display:contents}
@@ -105,6 +108,7 @@ footer img{display:block;width:168px;height:auto;margin:0 auto}
 
 @media(hover:hover){
   #grid button:hover{background:var(--key)}
+  #moods button:hover{color:var(--ink)}
   #tabs button:hover{opacity:1;filter:none}
   .keys button:not(:disabled):hover{color:var(--ink)}
   .copy:not(:disabled,.done):hover{background:#fff;color:#0b0b0c}
@@ -126,4 +130,5 @@ footer img{display:block;width:168px;height:auto;margin:0 auto}
   article{width:50%;padding:10px}
   pre{min-height:112px;font-size:15px}
 }
+@media(max-width:380px){pre{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
