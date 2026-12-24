@@ -23,10 +23,8 @@ const READY = [
 // ---------- history ----------
 let past = [], future = [], shown = '', typingAt = 0;
 let sel = [0, 0], picked = -1, sorting = false, timer;
-function say(t) { $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 2600) }
+function say(t) { ($('sheet').open ? $('sheet') : document.body).append($('msg')); $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 2600) }
 function refresh() {
-  const n = [...bio.value].length;
-  $('count').textContent = `${n} حرف`;
   $('undo').disabled = !past.length;
   store.set('draft', bio.value);
   if (sorting) drawChips();
@@ -127,10 +125,11 @@ chips.addEventListener('click', e => {      // keyboard activation only; pointer
 });
 function mode(s) {
   sorting = s; picked = -1; $('editor').classList.toggle('sorting', s); bio.hidden = s; chips.hidden = !s; $('sortTools').hidden = !s;
-  $('sort').setAttribute('aria-pressed', s); $('sort').textContent = s ? 'تم' : 'ترتيب'; refresh();
+  $('writeTools').hidden = $('picker').hidden = $('tabs').hidden = s; refresh();
 }
 const edit = f => () => { const t = pieces(); if (picked < 0) return; f(t); commit(t.join('')); };
-$('sort').onclick = () => { mode(!sorting); if (sorting && bio.value) say('اسحب أي رمز لمكانه') };
+$('sort').onclick = () => { mode(true); if (bio.value) say('اسحب أي رمز لمكانه') };
+$('end').onclick = () => mode(false);
 $('prev').onclick = () => move(picked, picked - 1); $('next').onclick = () => move(picked, picked + 1);
 $('dup').onclick = edit(t => t.splice(picked + 1, 0, t[picked++]));
 $('del').onclick = edit(t => { t.splice(picked, 1); picked = Math.min(picked, t.length - 1) });
@@ -140,7 +139,6 @@ $('back').onclick = () => {
   let [a, b] = sel; if (a === b) a -= ([...bio.value.slice(0, a)].pop() || '').length;
   commit(bio.value.slice(0, a) + bio.value.slice(b), a);
 };
-$('clear').onclick = () => { commit(''); say('انمسح، وتقدر تتراجع') };
 
 // ---------- copy and save ----------
 let copied;
@@ -153,61 +151,65 @@ async function copy(text) {
   }
   if (!ok) return say('ما انتسخ، انسخه يدوياً');
   const done = on => { $('copy').classList.toggle('done', on); $('copy').lastElementChild.textContent = on ? 'تم النسخ' : 'نسخ' };
-  say('الصقه في السوني'); done(true); navigator.vibrate?.(10); clearTimeout(copied); copied = setTimeout(done, 3000, false);
+  say('الصقه في نبذة ملفك'); done(true); navigator.vibrate?.(10); clearTimeout(copied); copied = setTimeout(done, 3000, false);
 }
 $('copy').onclick = () => copy(bio.value);
 let saved = store.get('saved', []);
 function card(text, remove) {
   const a = document.createElement('article'), p = document.createElement('button');
   p.textContent = text; p.className = 'use'; p.title = 'استخدم هذا التصميم';
-  p.onclick = () => { picked = -1; commit(text); say('انحط، وتقدر تتراجع'); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
+  p.onclick = () => { picked = -1; commit(text); $('sheet').close(); scrollTo({ top: 0 }); say('انحط، وتقدر تتراجع') };
   a.append(p);
   if (remove) { const b = document.createElement('button'); b.textContent = 'حذف'; b.onclick = () => remove(a, b); a.append(b) }
   return a;
 }
 function drawSaved() {
-  $('mine').hidden = !saved.length;
   $('saved').replaceChildren(...saved.map(t => card(t, (box, b) => {
     const at = saved.indexOf(t);
     if (at < 0) { saved.splice(box.at, 0, t); store.set('saved', saved); return drawSaved() }
     box.at = at; saved.splice(at, 1); store.set('saved', saved); box.classList.add('gone'); b.textContent = 'استرجاع';
-    setTimeout(() => { if (box.isConnected && !saved.includes(t)) { box.remove(); $('mine').hidden = !$('saved').children.length } }, 6000);
+    setTimeout(() => { if (box.isConnected && !saved.includes(t)) box.remove() }, 6000);
   })));
 }
 $('save').onclick = () => {
   const t = bio.value; if (!t.trim()) return say('البايو فاضي');
   if (saved.includes(t)) return say('محفوظ من قبل');
-  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ في تصاميمك' : 'المتصفح ما يسمح بالحفظ');
+  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ' : 'المتصفح ما يسمح بالحفظ');
 };
 
 // ---------- symbol picker ----------
-let recent = store.get('recent', []);
-const ALL = GROUPS.flatMap(g => g.items), BY = new Map(ALL.map(i => [i[0], i]));
+const ALL = GROUPS.flatMap(g => g.items);
 const DARK = new Set(['EFE8', 'EF91', 'F8E6', 'F8E4', 'F8E5', 'EFA5']);
+const FACE = { mi: 'F8E2', ps: 'F8B6', co: 'F880', so: 'F86E', lo: 'EFDD', sy: 'F874', ne: 'EF5C', ke: '', cn: '' };   // the symbol that stands for each type
+let tab = 'mi';
 const plain = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْ]/g, '');
 const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
 function symbol([h, name]) {
   const b = el('button', ch(h)); b.title = name; b.setAttribute('aria-label', name);
   b.className = (WIDE.has(h) ? 'w' : '') + (DARK.has(h) ? ' dark' : '');
-  b.onclick = () => { insert(ch(h)); recent = [h, ...recent.filter(x => x !== h)].slice(0, 24); store.set('recent', recent) };
+  b.onclick = () => insert(ch(h));
   return b;
 }
 function drawGrid() {
-  const words = plain($('q').value).split(/\s+/).filter(Boolean), cat = $('cat').value;
-  const last = { id: 'recent', name: 'آخر المستخدم', items: recent.map(h => BY.get(h)).filter(Boolean) };
-  const groups = (cat === 'all' || words.length ? [...(words.length || !last.items.length ? [] : [last]), ...GROUPS] : GROUPS.filter(g => g.id === cat))
-    .map(g => ({ ...g, items: g.items.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) })).filter(g => g.items.length);
-  $('grid').replaceChildren(...groups.flatMap(g => [...(cat === 'all' || words.length ? [el('h2', g.name)] : []), ...g.items.map(symbol)]));
-  if (!groups.length) {
-    const p = el('p', 'ما لقينا رمز بهذا الاسم. جرّب ');
-    ['كأس', 'قلب', 'نجمة', 'PS5'].forEach(w => { const b = el('button', w); b.onclick = () => { $('q').value = w; drawGrid() }; p.append(b) });
-    $('grid').append(p);
-  }
-  $('grid').scrollTop = 0;
+  const words = plain($('q').value).split(/\s+/).filter(Boolean), group = GROUPS.find(g => g.id === tab);
+  const items = words.length ? ALL.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) : group.items;
+  $('name').textContent = words.length ? 'نتائج البحث' : group.name;
+  $('grid').replaceChildren(...items.map(symbol));
+  if (!items.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم. جرّب كأس أو قلب.'));
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', !words.length && b.dataset.id === tab);
 }
-$('cat').append(...[{ id: 'all', name: 'كل الرموز' }, ...GROUPS].map(g => { const o = el('option', g.name); o.value = g.id; return o }));
+$('tabs').append(...GROUPS.map(g => {
+  const b = el('button', ch(FACE[g.id] || g.items[0][0])); b.dataset.id = g.id; b.title = g.name; b.setAttribute('aria-label', g.name);
+  b.onclick = () => {
+    tab = g.id; $('q').value = ''; drawGrid();
+    scrollTo({ top: Math.min(scrollY, $('picker').offsetTop - $('editor').offsetHeight) });
+  };
+  return b;
+}));
 $('q').addEventListener('input', drawGrid);
-$('cat').addEventListener('change', () => { $('q').value = ''; drawGrid() });
+$('open').onclick = () => $('sheet').showModal();
+$('close').onclick = () => $('sheet').close();
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close() });
 
 // ---------- start ----------
 shown = bio.value = store.get('draft', null) ?? READY[0]; sel = [shown.length, shown.length];
