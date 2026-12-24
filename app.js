@@ -87,9 +87,18 @@ function drawChips() {
 }
 function move(from, to) {
   const t = pieces(); if (from < 0 || to < 0 || to >= t.length || from === to) return;
+  const order = t.map((_, i) => i), was = [...chips.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+  order.splice(to, 0, ...order.splice(from, 1));
   t.splice(to, 0, ...t.splice(from, 1)); picked = to; const s = t.join('');
   if (s === shown) drawChips(); else commit(s);
+  if (calm.matches) return;
+  const now = [...chips.querySelectorAll('button')]; if (now.length !== was.length) return;
+  now.forEach((b, i) => {
+    const a = was[order[i]], z = b.getBoundingClientRect(), x = a.left - z.left, y = a.top - z.top;
+    if (x || y) b.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
 }
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
 let drag = null;
 chips.addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b || e.button) return;
@@ -100,11 +109,12 @@ chips.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.on && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
   drag.on = true; drag.b.classList.add('drag');
+  drag.b.style.transform = `translate(${e.clientX - drag.x}px,${e.clientY - drag.y}px) scale(1.12)`;
   const box = chips.getBoundingClientRect();
   if (e.clientY > box.bottom - 18) chips.scrollTop += 8; else if (e.clientY < box.top + 18) chips.scrollTop -= 8;
   const o = document.elementFromPoint(e.clientX, e.clientY)?.closest('#chips button');
-  if (!o) return;
-  chips.querySelector('.over')?.classList.remove('over'); o.classList.add('over'); drag.to = +o.dataset.i;
+  chips.querySelector('.over')?.classList.remove('over'); drag.to = o ? +o.dataset.i : drag.from;
+  o?.classList.add('over');
 });
 chips.addEventListener('pointerup', () => {
   if (!drag) return; const d = drag; drag = null;
@@ -142,21 +152,27 @@ async function copy(text) {
     document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch {} t.remove();
   }
   if (!ok) return say('ما انتسخ، انسخه يدوياً');
-  say('الصقه في السوني'); $('copy').textContent = 'تم النسخ'; clearTimeout(copied); copied = setTimeout(() => $('copy').textContent = 'نسخ', 2600);
+  const done = on => { $('copy').classList.toggle('done', on); $('copy').lastElementChild.textContent = on ? 'تم النسخ' : 'نسخ' };
+  say('الصقه في السوني'); done(true); navigator.vibrate?.(10); clearTimeout(copied); copied = setTimeout(done, 3000, false);
 }
 $('copy').onclick = () => copy(bio.value);
 let saved = store.get('saved', []);
 function card(text, remove) {
   const a = document.createElement('article'), p = document.createElement('button');
   p.textContent = text; p.className = 'use'; p.title = 'استخدم هذا التصميم';
-  p.onclick = () => { picked = -1; commit(text); say('تقدر تعدل عليه الحين'); scrollTo({ top: 0 }) };
+  p.onclick = () => { picked = -1; commit(text); say('انحط، وتقدر تتراجع'); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }) };
   a.append(p);
-  if (remove) { const b = document.createElement('button'); b.textContent = 'حذف'; b.onclick = remove; a.append(b) }
+  if (remove) { const b = document.createElement('button'); b.textContent = 'حذف'; b.onclick = () => remove(a, b); a.append(b) }
   return a;
 }
 function drawSaved() {
   $('mine').hidden = !saved.length;
-  $('saved').replaceChildren(...saved.map((t, i) => card(t, () => { saved.splice(i, 1); store.set('saved', saved); drawSaved() })));
+  $('saved').replaceChildren(...saved.map(t => card(t, (box, b) => {
+    const at = saved.indexOf(t);
+    if (at < 0) { saved.splice(box.at, 0, t); store.set('saved', saved); return drawSaved() }
+    box.at = at; saved.splice(at, 1); store.set('saved', saved); box.classList.add('gone'); b.textContent = 'استرجاع';
+    setTimeout(() => { if (box.isConnected && !saved.includes(t)) { box.remove(); $('mine').hidden = !$('saved').children.length } }, 6000);
+  })));
 }
 $('save').onclick = () => {
   const t = bio.value; if (!t.trim()) return say('البايو فاضي');
@@ -181,8 +197,12 @@ function drawGrid() {
   const last = { id: 'recent', name: 'آخر المستخدم', items: recent.map(h => BY.get(h)).filter(Boolean) };
   const groups = (cat === 'all' || words.length ? [...(words.length || !last.items.length ? [] : [last]), ...GROUPS] : GROUPS.filter(g => g.id === cat))
     .map(g => ({ ...g, items: g.items.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) })).filter(g => g.items.length);
-  $('grid').replaceChildren(...groups.flatMap(g => [...(cat === 'all' || words.length ? [el('h3', g.name)] : []), ...g.items.map(symbol)]));
-  if (!groups.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم'));
+  $('grid').replaceChildren(...groups.flatMap(g => [...(cat === 'all' || words.length ? [el('h2', g.name)] : []), ...g.items.map(symbol)]));
+  if (!groups.length) {
+    const p = el('p', 'ما لقينا رمز بهذا الاسم. جرّب ');
+    ['كأس', 'قلب', 'نجمة', 'PS5'].forEach(w => { const b = el('button', w); b.onclick = () => { $('q').value = w; drawGrid() }; p.append(b) });
+    $('grid').append(p);
+  }
   $('grid').scrollTop = 0;
 }
 $('cat').append(...[{ id: 'all', name: 'كل الرموز' }, ...GROUPS].map(g => { const o = el('option', g.name); o.value = g.id; return o }));
@@ -191,6 +211,6 @@ $('cat').addEventListener('change', () => { $('q').value = ''; drawGrid() });
 
 // ---------- start ----------
 shown = bio.value = store.get('draft', null) ?? READY[0]; sel = [shown.length, shown.length];
-$('ready').replaceChildren(...READY.slice(1).map(t => card(t)));
+$('ready').replaceChildren(...READY.map(t => card(t)));
 drawSaved(); drawGrid(); refresh();
 }

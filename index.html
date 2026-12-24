@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مصمم بايو السوني</title>
 <meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Minimal pure black page: a large centred title, one panel with the bio and one with 363 searchable symbols, then a row of ready-made and saved designs. Also called PS symbols, PSN About Me editor.">
 <meta name="theme-color" content="#000000">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="first">
 <h1>صمّم بايو السوني</h1>
 
 <main>
@@ -26,11 +27,12 @@
       <button id="prev">قدّم</button><button id="next">أخّر</button><button id="dup">كرّر</button><button id="del">حذف</button>
     </div>
     <p class="note"><span id="msg" role="status"></span><span id="count"></span></p>
-    <div class="go"><button id="copy">نسخ</button><button id="save">حفظ</button></div>
+    <div class="go"><button id="copy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg><span>نسخ</span></button><button id="save">حفظ</button></div>
   </section>
 
   <section id="picker" aria-label="الرموز">
     <div class="find">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
       <input id="q" type="search" placeholder="بحث" aria-label="بحث في الرموز">
       <select id="cat" aria-label="نوع الرموز"></select>
     </div>
@@ -38,6 +40,7 @@
     <div class="keys"><button id="line">سطر</button><button id="space">مسافة</button><button id="back">حذف</button></div>
   </section>
 </main>
+</div>
 
 <section id="mine" hidden>
   <h2>تصاميمك</h2>
@@ -50,6 +53,7 @@
 </section>
 
 <section class="how">
+  <div class="cup" aria-hidden="true">&#xF8E3;</div>
   <h2>انسخه، والصقه في نبذة ملفك من تطبيق PlayStation.</h2>
   <p>طبيعي تطلع الرموز مربعات في الجوال. شكلها الصحيح يظهر على جهاز السوني.</p>
 </section>
