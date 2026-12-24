@@ -41,7 +41,8 @@ function commit(text, caret = text.length, merge = false) {
   if (!merge) { past.push(shown); if (past.length > 200) past.shift() }
   future = []; shown = text;
   if (bio.value !== text) bio.value = text;
-  sel = [caret, caret]; bio.setSelectionRange(caret, caret);
+  sel = [caret, caret];
+  if (document.activeElement === bio) bio.setSelectionRange(caret, caret);   // otherwise phones jump to the box and open the keyboard
   refresh();
 }
 function travel(from, to) {
@@ -156,7 +157,8 @@ async function copy(text, button) {
   }
   if (!ok) return say('ما انتسخ، حدد النص وانسخه يدوياً');
   document.querySelectorAll('.copy.done').forEach(b => { b.classList.remove('done'); b.textContent = 'نســـخ' });
-  button.classList.add('done'); button.textContent = 'تم النســـخ'; navigator.vibrate?.(10); say('الصقه في نبذة ملفك بالسوني');
+  button.classList.add('done'); button.textContent = 'تم النســـخ'; navigator.vibrate?.(10); say('الصقه في السوني، وعادي يطلع مربعات في الجوال');
+  const box = button.closest('.panel,article'); box.classList.remove('sent'); void box.offsetWidth; box.classList.add('sent');
   clearTimeout(button.timer); button.timer = setTimeout(() => { button.classList.remove('done'); button.textContent = 'نســـخ' }, 3000);
 }
 $('copy').onclick = () => copy(bio.value, $('copy'));
@@ -191,10 +193,21 @@ const FACE = { mi: 'F8E2', ps: 'F8B6', co: 'F880', so: 'F86E', lo: 'EFDD', sy: '
 let tab = 'mi';
 const plain = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْ]/g, '');
 const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
+// a tapped symbol travels up into the bio
+function fly(b) {
+  if (calm.matches || sorting) return;
+  const a = b.getBoundingClientRect(), z = bio.getBoundingClientRect(); if (z.bottom < 0) return;
+  const c = b.cloneNode(true); c.removeAttribute('title'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; c.className = 'fly';
+  c.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;font-size:${getComputedStyle(b).fontSize}`;
+  document.body.append(c);
+  const x = z.left + z.width / 2 - a.left - a.width / 2, y = z.top + z.height / 2 - a.top - a.height / 2;
+  c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * .55}px,${y * .75}px) scale(1.15)`, opacity: .9, offset: .5 }, { transform: `translate(${x}px,${y}px) scale(.5)`, opacity: 0 }],
+    { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => c.remove();
+}
 function symbol([h, name]) {
   const b = el('button', ch(h)); b.title = name; b.setAttribute('aria-label', name);
   b.className = (WIDE.has(h) ? 'w' : '') + (DARK.has(h) ? ' dark' : '');
-  b.onclick = () => insert(ch(h));
+  b.onclick = () => { fly(b); insert(ch(h)); if (document.activeElement === $('q')) $('q').blur() };
   return b;
 }
 function drawGrid() {
@@ -202,22 +215,32 @@ function drawGrid() {
   const items = words.length ? ALL.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) : group.items;
   $('name').textContent = words.length ? 'نتائج البحث' : group.name;
   $('grid').replaceChildren(...items.map(symbol));
-  if (!items.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم. جرّب كأس أو قلب.'));
+  if (!items.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم، جرّب كأس أو قلب'));
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !words.length && b.dataset.id === tab);
 }
 $('tabs').append(...GROUPS.map(g => {
   const b = el('button', ch(FACE[g.id] || g.items[0][0])); b.dataset.id = g.id; b.title = g.name; b.setAttribute('aria-label', g.name);
   b.onclick = () => {
-    tab = g.id; $('q').value = ''; drawGrid();
-    scrollTo({ top: Math.min(scrollY, $('picker').offsetTop - $('editor').offsetHeight) });
+    const same = tab === g.id && !$('q').value; tab = g.id; $('q').value = ''; if (!same) drawGrid();
+    if (!calm.matches && !same) $('grid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const top = $('picker').offsetTop - $('editor').offsetHeight; if (scrollY > top) scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
   };
   return b;
 }));
 $('q').addEventListener('input', drawGrid);
+// on phones the keyboard leaves little room, so the search moves to the top while typing
+$('q').addEventListener('focus', () => { if (matchMedia('(max-width:640px)').matches) setTimeout(() => $('q').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }), 250) });
 
 // ---------- start ----------
 try { localStorage.removeItem('psnbio.draft'); shown = bio.value = sessionStorage.getItem('psnbio.now') || '' } catch {}
 sel = [shown.length, shown.length];
 $('ready').replaceChildren(...READY.map(d => card(d)));
 drawSaved(); drawGrid(); refresh();
+$('year').textContent = Math.max(2026, new Date().getFullYear());
+if (!calm.matches) {
+  const io = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => {
+    io.unobserve(e.target); e.target.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: i * 60, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }));
+  document.querySelectorAll('#designs>h2,#ready article,footer>*').forEach(e => io.observe(e));
+}
 }
