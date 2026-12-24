@@ -27,7 +27,7 @@ function say(t) { $('msg').textContent = t; clearTimeout(timer); timer = setTime
 function refresh() {
   const n = [...bio.value].length;
   $('count').textContent = `${n} حرف`;
-  $('undo').disabled = $('undo2').disabled = !past.length;
+  $('undo').disabled = !past.length;
   $('redo').disabled = !future.length;
   store.set('draft', bio.value);
   if (sorting) drawChips();
@@ -82,7 +82,7 @@ function drawChips() {
     if (/\s/.test(s)) b.className = 'ws';
     return s === '\n' ? [b, document.createElement('i')] : [b];
   }));
-  if (!t.length) chips.textContent = 'أضف رموز أول ثم رتبها هنا';
+  if (!t.length) chips.textContent = 'أضف رموز أول، ثم رتبها هنا';
   for (const id of ['prev', 'next', 'dup', 'del']) $(id).disabled = picked < 0;
   $('prev').disabled ||= picked === 0; $('next').disabled ||= picked === t.length - 1;
 }
@@ -121,17 +121,17 @@ function mode(s) {
   $('modeWrite').setAttribute('aria-pressed', !s); $('modeSort').setAttribute('aria-pressed', s); refresh();
 }
 const edit = f => () => { const t = pieces(); if (picked < 0) return; f(t); commit(t.join('')); };
-$('modeWrite').onclick = () => mode(false); $('modeSort').onclick = () => { mode(true); $('editor').scrollIntoView({ block: 'nearest' }) };
+$('modeWrite').onclick = () => mode(false); $('modeSort').onclick = () => { mode(true); $('editor').scrollIntoView({ block: 'nearest' }); if (bio.value) say('اسحب أي رمز لمكانه') };
 $('prev').onclick = () => move(picked, picked - 1); $('next').onclick = () => move(picked, picked + 1);
 $('dup').onclick = edit(t => t.splice(picked + 1, 0, t[picked++]));
 $('del').onclick = edit(t => { t.splice(picked, 1); picked = Math.min(picked, t.length - 1) });
-$('undo').onclick = $('undo2').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
+$('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
 $('space').onclick = () => insert(' '); $('line').onclick = () => insert('\n');
 $('back').onclick = () => {
   let [a, b] = sel; if (a === b) a -= ([...bio.value.slice(0, a)].pop() || '').length;
   commit(bio.value.slice(0, a) + bio.value.slice(b), a);
 };
-$('clear').onclick = () => { commit(''); say('انمسح. تقدر ترجعه بزر تراجع') };
+$('clear').onclick = () => { commit(''); say('انمسح، وتقدر تتراجع') };
 
 // ---------- copy and save ----------
 async function copy(text) {
@@ -141,7 +141,7 @@ async function copy(text) {
     const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0';
     document.body.append(t); t.select(); try { ok = document.execCommand('copy') } catch {} t.remove();
   }
-  say(ok ? 'تم النسخ، الصقه في السوني' : 'ما قدرنا ننسخ. حدد النص وانسخه يدوياً');
+  say(ok ? 'تم النسخ' : 'ما انتسخ، انسخه يدوياً');
 }
 $('copy').onclick = () => copy(bio.value);
 let saved = store.get('saved', []);
@@ -161,7 +161,7 @@ function drawSaved() {
 $('save').onclick = () => {
   const t = bio.value; if (!t.trim()) return say('البايو فاضي');
   if (saved.includes(t)) return say('محفوظ من قبل');
-  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ تحت في تصاميمك' : 'المتصفح ما يسمح بالحفظ');
+  saved.unshift(t); const ok = store.set('saved', saved); drawSaved(); say(ok ? 'انحفظ في تصاميمك' : 'المتصفح ما يسمح بالحفظ');
 };
 
 // ---------- symbol picker ----------

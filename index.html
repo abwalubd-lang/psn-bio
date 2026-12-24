@@ -4,76 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مصمم بايو السوني</title>
-<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Blue page with a bio editor beside a searchable grid of 363 symbols, ready-made designs and saved designs. Also called PS symbols, PSN About Me editor.">
+<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Calm charcoal dark page with the bio on one side and a searchable sheet of 363 symbols on the other, plus ready-made and saved designs. Also called PS symbols, PSN About Me editor.">
+<meta name="theme-color" content="#26282c">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="symbols-font.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>مصمم بايو السوني</h1>
-  <p>اختر الرموز وشوف شكلها الحقيقي، رتبها، وانسخها لحسابك.</p>
-</header>
-
 <main>
   <section id="editor" aria-label="محرر البايو">
+    <header><h1>مصمم بايو السوني</h1><button id="undo">تراجع</button><button id="redo">إعادة</button></header>
     <div class="top">
       <div class="seg" role="group" aria-label="طريقة التعديل">
         <button id="modeWrite" aria-pressed="true">كتابة</button>
         <button id="modeSort" aria-pressed="false">ترتيب</button>
       </div>
-      <span id="count" aria-live="polite"></span>
+      <div class="note"><span id="msg" role="status"></span><span id="count"></span></div>
     </div>
-    <textarea id="bio" dir="auto" rows="5" spellcheck="false" autocomplete="off" aria-label="نص البايو" placeholder="اكتب هنا أو اضغط على أي رمز…"></textarea>
+    <textarea id="bio" dir="auto" rows="5" spellcheck="false" autocomplete="off" aria-label="نص البايو" placeholder="اكتب هنا، أو اختر رمز"></textarea>
     <div id="chips" hidden aria-label="ترتيب الرموز"></div>
     <div class="tools" id="writeTools">
-      <button id="undo">تراجع</button><button id="redo">إعادة</button>
-      <button id="space">مسافة</button><button id="line">سطر</button>
-      <button id="back">حذف</button><button id="clear">مسح الكل</button>
+      <button id="space">مسافة</button><button id="line">سطر جديد</button><button id="back">حذف</button><button id="clear">مسح الكل</button>
     </div>
     <div class="tools" id="sortTools" hidden>
-      <button id="undo2">تراجع</button>
-      <button id="prev">قدّم</button><button id="next">أخّر</button>
-      <button id="dup">كرّر</button><button id="del">حذف</button>
+      <button id="prev">قدّم</button><button id="next">أخّر</button><button id="dup">كرّر</button><button id="del">حذف</button>
     </div>
     <div class="go">
-      <button id="copy" class="main">نسخ البايو</button>
+      <button id="copy">نسخ البايو</button>
       <button id="save">حفظ</button>
     </div>
-    <p id="msg" role="status"></p>
   </section>
 
   <section id="picker" aria-label="الرموز">
-    <input id="q" type="search" placeholder="ابحث: كأس، قلب، PS5، يد…" aria-label="بحث في الرموز">
-    <div id="tabs" class="scroll"></div>
+    <input id="q" type="search" placeholder="ابحث عن رمز، مثل كأس أو قلب" aria-label="بحث في الرموز">
+    <div id="tabs"></div>
     <div id="grid"></div>
     <p id="none" hidden>ما لقينا رمز بهذا الاسم. جرّب كلمة ثانية.</p>
   </section>
 </main>
 
 <section id="mine" hidden>
-  <h2>تصاميمك المحفوظة</h2>
+  <h2>تصاميمك</h2>
   <p>محفوظة في هذا المتصفح فقط.</p>
   <div class="cards" id="saved"></div>
 </section>
 
 <section>
-  <h2>ابدأ من تصميم جاهز</h2>
+  <h2>تصاميم جاهزة</h2>
+  <p>ابدأ من واحد منها وعدّل عليه.</p>
   <div class="cards" id="ready"></div>
 </section>
 
 <section>
   <h2>كيف تحطه في السوني</h2>
   <ol>
-    <li>انسخ البايو من جوالك.</li>
-    <li>افتح تطبيق PlayStation وادخل على ملفك الشخصي ثم تعديله.</li>
-    <li>الصق النص في خانة النبذة واحفظ.</li>
+    <li>انسخ البايو من هنا.</li>
+    <li>افتح تطبيق PlayStation وعدّل ملفك الشخصي.</li>
+    <li>الصقه في خانة النبذة واحفظ.</li>
   </ol>
-  <p>طبيعي تشوف الرموز مربعات في الجوال بعد اللصق. شكلها الصحيح يظهر على جهاز السوني.</p>
+  <p>طبيعي تطلع الرموز مربعات في الجوال بعد اللصق. شكلها الصحيح يظهر على جهاز السوني.</p>
 </section>
 
-<footer>موقع مستقل غير تابع لشركة سوني. الشعارات ملك لأصحابها، والأشكال هنا مرسومة للمعاينة وقد تختلف قليلاً عن الجهاز.</footer>
+<footer>موقع مستقل غير تابع لشركة سوني. الشعارات ملك لأصحابها، والأشكال هنا للمعاينة وقد تختلف قليلاً عن الجهاز.</footer>
 <script src="symbols.js"></script>
 <script src="app.js"></script>
 </body>
