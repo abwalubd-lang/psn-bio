@@ -1,7 +1,7 @@
 """Draws every PlayStation symbol and writes symbols-font.css + symbols.js.
 
 Usage: python3 tools/build.py FONTS_DIR
-FONTS_DIR holds NotoSansSC.ttf, NotoSansArabic.ttf, NotoSansThai.ttf (Google Fonts, OFL).
+FONTS_DIR holds NotoSansSC.ttf, NotoSansArabic.ttf, NotoSansThai.ttf, ThaiLooped.ttf (= Noto Sans Thai Looped) (Google Fonts, OFL).
 Needs: pip install fonttools brotli skia-pathops uharfbuzz
 
 Shapes live on a 100x100 grid, y down. An icon is a list of (colour, path);
@@ -77,7 +77,7 @@ def grad(p, stops, x0, y0, x1, y1, n=16):
     stops = [(i/(len(stops)-1), c) if isinstance(c, str) else c for i, c in enumerate(stops)]
     dx, dy = x1-x0, y1-y0; L2 = dx*dx+dy*dy; nx, ny = -dy*200/math.sqrt(L2), dx*200/math.sqrt(L2); out = []
     for i in range(n):
-        a = -50 if i == 0 else i/n; b = 50 if i == n-1 else (i+1)/n+.35/n
+        a = -50 if i == 0 else i/n; b = 50 if i == n-1 else (i+1)/n+.8/n
         q = [(x0+dx*t+k*nx, y0+dy*t+k*ny) for t, k in ((a, 1), (b, 1), (b, -1), (a, -1))]
         band = I(p, P(' '.join(f'{u:.2f},{v:.2f}' for u, v in q)))
         if len(list(band.segments)): out.append((mix(stops, (i+.5)/n), band))
@@ -158,7 +158,7 @@ def burst(t=None, font='NotoSansSC'):
     b = star(50, 50, 48, .84, 20)
     return fg(b if t is None else X(b, T(t, 20, 31, 60, 38, font, 800)))
 def seal(col, p, ring=None): return ([(ring, C(50, 50, 42)), (W, C(50, 50, 35))] if ring else [(col, C(50, 50, 42))]) + [(K if ring else W, p)]
-def dashes(*lines, w=1.5):
+def dashes(*lines, w=1.2):
     out = []
     for x1, y1, x2, y2 in lines:
         L = math.hypot(x2-x1, y2-y1); n = max(3, round(L/5)) ; n += 1-n % 2; dx, dy = (x2-x1)/n, (y2-y1)/n
@@ -375,22 +375,52 @@ add('mi61', 'دائرة زرقاء', 'blue circle ازرق', seal('#2f86ee', Pat
 add('mi68', 'مستطيل أبيض', 'rectangle white', fg(R(3, 18, 94, 64))); add('mi69', 'شرطة', 'dash line خط', fg(R(12, 44, 76, 12))); add('mi70', 'صح', 'check done', fg(S('M10 56L36 82L92 18', 10, 'b'))); add('mi71', 'صح بدائرة', 'check done', fg(X(C(50, 50, 40), S('M31 50L45 64L70 35', 7, 'b'))))
 # ---------- detailed art, drawn on the measured grid of each symbol ----------
 def redo(i, layers, adv=None): L[i] = (*L[i][:2], layers, adv or L[i][3])
-MARKS = lambda w=1.9: U(box(38.5, 16.5, 9.5, 9, w), S('M57 17L62.3 25.3H51.7Z', w, 'b'), S('M39 30L48 38.5M48 30L39 38.5', w, 'b'), O(57, 34, 4.8, w))
-def cup(i, dark, mid, light, hi, mark):
-    bowl = D('M31 8Q50 5.5 69 8C70 30 66 47 52.5 58V62H47.5V58C34 47 30 30 31 8Z'); stem = D('M47 60H53C53.5 72 55 80 59 85H41C45 80 46.5 72 47 60Z'); base = D('M41 83H59L61 88L65.5 93Q66 96 62 96.5H38Q34 96 34.5 93L39 88Z')
-    hs = ['M33 11.5H18.5Q14.5 11.5 15 18C16.5 36 27 50 41 53.5', 'M67 11.5H81.5Q85.5 11.5 85 18C83.5 36 73 50 59 53.5']; st = [(0, dark), (.13, mid), (.27, hi), (.38, light), (.62, mid), (.85, light), (1, dark)]
-    out = [(dark, U(*[S(h, 7, 'b') for h in hs])), (mid, U(*[S(h, 5.2, 'b') for h in hs])), (dark, U(*[S(h, 2.4, 'b') for h in hs])), (light, U(*[S(h, 1.1, 'b') for h in hs]))]
-    out += grad(bowl, st, 31, 0, 69, 0, 22) + [(dark, D('M31 8Q50 5.5 69 8Q50 10 31 8Z'))]
-    out += grad(stem, st, 43, 0, 57, 0, 12) + grad(base, st, 35, 0, 65, 0, 18) + [(dark, U(R(46.3, 58.5, 7.4, 1.6), S('M41 84.5Q50 86 59 84.5', 1.2, 'b'), S('M39 88.5Q50 90.5 61 88.5', 1.2, 'b'))), (mark, MARKS())]
-    redo(i, out)
-cup('mi1', '#050607', '#17191c', '#3a3f45', '#8d959e', '#4c5259'); cup('mi2', '#6b2f24', '#b5604c', '#d98a76', '#ffd2c4', '#7a3a2d')
-cup('mi3', '#3a3d41', '#7b8086', '#a9aeb4', '#f1f3f5', '#4a4e53'); cup('mi4', '#6e4511', '#c08a33', '#dca850', '#fff0bd', '#7d5317')
+GLYPHS = lambda w=1.6: U(box(39, 15.6, 8.8, 9.6, w), S('M56 16.2L61.4 24.6H50.6Z', w, 'b'), S('M39.6 28.8L48.6 38.4M48.6 28.8L39.6 38.4', w, 'b'), O(57, 33.6, 5, w))
+def curve(keys, v):
+    if v <= keys[0][0]: return keys[0][1]
+    for (a, x), (b, y) in zip(keys, keys[1:]):
+        if v <= b: k = (v-a)/(b-a); return x+(y-x)*k
+    return keys[-1][1]
+def lathe(profile, light, ramp, rows, n=34, cx=50):
+    """a turned metal body: narrow facets that follow the profile, each lit by its own tone"""
+    st = [(i/(len(ramp)-1), c) for i, c in enumerate(ramp)]; out = {}
+    fine = []
+    for y0, y1 in zip(rows, rows[1:]):
+        k = max(1, round((y1-y0)/1.6)); fine += [y0+(y1-y0)*i/k for i in range(k)]
+    rows = fine+[rows[-1]]
+    us = [math.sin(math.pi*(i/n-.5)) for i in range(n+1)]
+    for y0, y1 in zip(rows, rows[1:]):
+        ym = (y0+y1)/2; a = max((q for q in light if q[0] <= ym), key=lambda q: q[0], default=light[0]); b = min((q for q in light if q[0] >= ym), key=lambda q: q[0], default=light[-1])
+        f = 0 if a[0] == b[0] else (ym-a[0])/(b[0]-a[0]); e = min(y1+.25, rows[-1]); r0, r1 = curve(profile, y0), curve(profile, e)
+        for u, v in zip(us, us[1:]):
+            m = (u+v)/2; t = curve(a[1], m)*(1-f)+curve(b[1], m)*f; w = min(1, v+.03)
+            out.setdefault(mix(st, round(t*60)/60), []).append(P(f'{cx+u*r0:.2f},{y0} {cx+w*r0:.2f},{y0} {cx+w*r1:.2f},{e} {cx+u*r1:.2f},{e}'))
+    return [(c, U(*q)) for c, q in out.items()]
+def turned(i, ramp, ridges, smooth=False):
+    st = [(k/(len(ramp)-1), c) for k, c in enumerate(ramp)]; tone = lambda t: mix(st, t)
+    prof = [(6, 18.6), (8, 19.2), (22, 20), (31, 19.5), (37, 18), (40, 17), (43, 15.8), (46, 14), (49, 11.8), (52, 9), (55, 6.2), (57.3, 4.4), (57.6, 4.8), (59.6, 4.6), (60, 3.2), (67, 3.2), (72, 4), (76, 5), (79, 6), (82, 7.3)]
+    prof += [(86, 10), (90, 14.4), (93, 17.6), (95.5, 18.6), (97, 16)] if smooth else [(84.3, 8.6), (84.8, 10.2), (87, 11), (88, 10.8), (90, 13), (93, 15.8), (95.5, 16.6), (97, 14)]
+    top = [(-1, .08), (-.86, .2), (-.68, .42), (-.52, 1), (-.4, .96), (-.2, .66), (.05, .42), (.45, .42), (.72, .5), (.88, .34), (1, .1)]; low = [(-1, .1), (-.75, .28), (-.4, .42), (0, .5), (.35, .5), (.7, .32), (1, .08)]
+    stem = [(-1, .06), (-.7, .3), (-.35, 1), (-.05, .72), (.3, .3), (.6, .78), (.8, .5), (1, .06)]; dk = [(-1, .05), (0, .28), (1, .05)]; lit = [(-1, .1), (-.6, .4), (-.3, 1), (0, .75), (.35, .55), (.6, .7), (1, .1)]; foot = [(-1, .08), (-.75, .6), (-.45, 1), (0, .95), (.25, .5), (.5, .28), (.75, .6), (1, .05)]
+    light = [(6, lit), (8, top), (24, top), (42, low), (54, low), (57.4, dk), (58.6, lit), (60, dk), (62, stem), (80, stem)] + ([(88, foot), (94, foot), (97, dk)] if smooth else [(83, stem), (84.4, dk), (86, lit), (88, dk), (89.5, foot), (94, foot), (97, dk)])
+    rows = [6, 7.2, 10, 20, 26, 30, 34, 38, 42, 46, 50, 54, 57.3, 59.7, 61, 67, 73, 78, 82] + ([85, 88, 91, 94, 95.6, 97] if smooth else [84, 85, 87, 88.2, 90, 92, 94, 95.6, 97])
+    hs = ['M34 12.2H20.5Q16.6 12.2 16.7 17.5C16.8 30 22 43 32 49.5Q38 53 46 55.5', 'M66 12.2H79.5Q83.4 12.2 83.3 17.5C83.2 30 78 43 68 49.5Q62 53 54 55.5']; w = 7 if ridges else 4.7
+    if not ridges: hs = [h.replace('12.2H', '10.6H').replace('12.2 16.7 17.5', '10.6 16.7 16').replace('12.2 83.3 17.5', '10.6 83.3 16') for h in hs]
+    out = [(tone(.14), U(*[S(h, w, 'b') for h in hs])), (tone(.36), U(*[S(h, w-1.5, 'b') for h in hs]))]
+    if ridges: out += [(tone(.16), U(*[S(h, 3, 'b') for h in hs])), (tone(.62), U(*[M(S(h, 1.6, 'b'), x=-.2, y=-.3) for h in hs]))]
+    else: out += [(tone(.74), U(*[M(S(h, 1.2, 'b'), x=-.7, y=-.8) for h in hs])), (tone(.12), U(*[M(S(h, .9, 'b'), x=.6, y=.7) for h in hs]))]
+    redo(i, out+lathe(prof, light, ramp, rows)+[(tone(.6), M(GLYPHS(1.1), x=.6, y=.6)), (tone(.22), GLYPHS(1.25))])
+turned('mi1', ['#000000', '#07090a', '#14181b', '#2b3237', '#6d7880', '#e9f0f5'], 0); turned('mi2', ['#2a0f0a', '#6b3026', '#a85a4b', '#c47a69', '#e8a998', '#fff0ea'], 0, True)
+turned('mi3', ['#14171a', '#42474b', '#73787c', '#969b9f', '#c6cacd', '#ffffff'], 0); turned('mi4', ['#321c04', '#70480f', '#b07f34', '#cb9b45', '#ebc977', '#fffbd8'], 1)
 mir = lambda p: M(p, sx=-1, sy=1)
-wing = D('M27 18C18 30 19 46 35 53C44 57 49 64 50 74V56C38 49 27 38 27 18Z'); low = D('M22 51C34 54 40 62 39 72C38 80 35 84 32 91L30.5 95Q31 97.5 36 97.5H50.3V68C47 58 40 53 22 51Z'); crease = S('M27 52.5C38 57 43.5 64 42 76Q41 82 45 87', 1.7)
-orb = C(50, 26, 20.5)
-redo('mi5', [('#7be9f7', C(50, 26, 22.5))] + grad(wing, ['#8fd3dc', '#e8ffff', '#bfeef2', '#f4ffff'], 0, 18, 0, 72, 12) + grad(mir(wing), ['#6fb9c6', '#bdeff4', '#8fd0da', '#e8ffff'], 0, 18, 0, 72, 12)
-     + grad(low, ['#8a8d90', '#f2f3f4', '#b9bcbf', '#ffffff', '#8d9093'], 24, 0, 50, 0, 14) + grad(mir(low), ['#6f7275', '#c9cccf', '#8b8e91', '#e3e5e7', '#56595c'], 50, 0, 76, 0, 14)
-     + grad(D('M43 50Q50 60 57 50Q51.5 64 51.5 84H48.5Q48.5 64 43 50Z'), ['#e6ffff', '#8fe6ee', '#d8f4f6'], 0, 50, 0, 84, 10) + [('#101214', U(crease, mir(crease)))] + grad(orb, ['#39a9f0', '#1f46d8', '#2536c4', '#7f9af0', '#d5e6ff'], 44, 5, 56, 47, 20) + [('#8fd4ff', I(orb, EL(41, 14, 8, 6))), (W, MARKS(1.8))])
+arm = D('M25.6 17.5C19.5 25 19.3 38 25 47.5C31 50 40 57 43.3 66C45.3 73 45 82 43 88H48.6V67C47.5 58 42.5 51.5 37 48.5C28 42.5 24.4 31 25.6 17.5Z'); low = D('M22.2 50.8C30 53 38 60 40.7 68C42.2 75 41.4 82 40 85L36.3 82C38 75 36 67 31.5 60Q27 54 22.2 50.8Z'); crease = S('M29 53.6C37 57 43 65 43 74Q43 81 41 86', 1.7)
+base = D('M36 80.5L45.5 88Q50 90 54.5 88L64 80.5L66.6 89L70 95.6Q70 98 66 98H34Q30 98 30.6 95.6L33.6 89Z'); orbR = 21.6
+orb = [('#5fe0f8', C(50, 25, 23)), ('#2fa8ee', C(50, 25, orbR))] + grad(C(50, 25, 20.6), ['#2b86ea', '#1f49d6', '#2330b4', '#3240c4', '#6f86e8', '#b7ccfa', '#e4f6ff'], 45, 4, 55, 46, 22)
+redo('mi5', grad(D('M37 46Q50 53 63 46Q55 55 53 66Q51.6 74 53 82Q51.5 90 50 91Q48.5 90 47 82Q48.4 74 47 66Q45 55 37 46Z'), ['#7fe6f8', '#dcfdff', '#9aeaf4', '#e8ffff'], 0, 47, 0, 90, 12)
+     + grad(arm, ['#e6fbfd', '#7fc3d3', '#c9f0f4', '#f1ffff', '#b4bcbe', '#eceded', '#c9cbcc', '#8f9192'], 0, 17, 0, 88, 26) + grad(mir(arm), ['#d0f2f6', '#5fa9bd', '#9fd8e2', '#dff8fa', '#7d8486', '#b9bcbd', '#8c8f90', '#5d5f60'], 0, 17, 0, 88, 26)
+     + [('#a9e6ef', D('M27.6 21C25.8 32 29 42 37.5 47.5L39.5 44.8C32 40 28.4 31 27.6 21Z')), ('#7fcadb', mir(D('M27.6 21C25.8 32 29 42 37.5 47.5L39.5 44.8C32 40 28.4 31 27.6 21Z')))] + grad(low, ['#f4f4f4', '#a6a8a9', '#e8e9e9', '#8b8d8e'], 23, 50, 41, 84, 14) + grad(mir(low), ['#e2e3e3', '#7c7f80', '#c2c4c5', '#606263'], 77, 50, 59, 84, 14) + [('#0c0d0e', U(crease, mir(crease)))]
+     + grad(base, ['#6e7071', '#dfe0e0', '#a3a5a6', '#f7f7f7', '#8a8c8d', '#6a6c6d', '#c6c8c9', '#77797a', '#4c4e4f'], 31, 0, 70, 0, 26) + [('#2a2c2d', S('M36.5 82L45.5 89M63.5 82L54.5 89', 1.1)), ('#4e5051', S('M32.5 91.5Q50 95 67.5 91.5', .8))]
+     + orb + [('#9fe0ff', EL(40.5, 13.5, 5.4, 4)), ('#e6fbff', EL(39.8, 12.8, 3, 2.2)), ('#8fb8ff', U(*[C(x, y, .55) for x, y in ((57, 9), (63, 17), (35, 27), (49, 11), (64, 31), (45, 41), (53, 27))])), (W, M(GLYPHS(1.8), 1, 0, -.5))])
 VR = U(X(D('M18 45Q30 42 42 44C54 46 62 52 62 58C62 66 52 73 34 74Q26 74 22 72C18 68 14 60 14.5 52L16 50L15.5 47Z'), C(41.5, 50, 3), EL(36, 70, 2.9, 2.5), S('M19 67.5L22 71.5', 2)), D('M31 37Q36 27 45 26C60 26 76 38 82 49L84 49C86 53 84 57 82 59L80 54C72 42 56 38 44 39L31 38Z'))
 OLD = U(X(D('M33 21L87 47L84 51C70 45 56 40 50 41Q45 41 43 43C50 47 58 44 63 50C67 57 65 66 60 70C54 76 47 80 43 79C32 75 18 68 14 62C12 55 13 42 14 38L26 35L30 37Q33 35 31.5 32L30 28Z'), D('M17 42V58Q18 64 24 67L41 75Q46 76 56 69Q62 64 61 56Q59 50 54 51C46 54 42 54 34 51Z')), S('M28 56.5L33.5 60', 5.2))
 redo('mi31', [('#0f4fc4', R(0, 0, 100, 100)), (W, VR)]); redo('mi32', fg(VR)); redo('mi33', fg(OLD)); redo('mi34', fg(stretch(VR, 15, 46, 46, 31), stretch(OLD, 46, 8, 48, 37)))
@@ -467,7 +497,7 @@ silver = ['#a4a4a4', '#8f8f8f', '#c4c4c4', '#f7f7f7', '#c4c4c4', '#8f8f8f', '#a4
 redo('sy30', fg(O(48, 51, 31, 6), C(48, 32, 4.6), S('M22 41L42 46H54L74 41', 6, 'b'), P('41,43.5 55,43.5 55,60 41,60'), S('M44 57L33 76M52 57L63 76', 6.5, 'b')))
 K4 = lambda: X(R(10, 43.5, 51, 34, 1.5), *[R(16.5+10.5*i, y, 6, 6, 1) for i in range(4) for y in (49, 58.5)], R(21, 67.5, 29, 5, 1)); MS = lambda: U(X(R(63.5, 37, 15.5, 25, 7), R(70.7, 40, 1.4, 6)), S('M71 38Q71 34 68 33.5Q65.5 33 66 29', 2.4, 'b'))
 redo('sy34', fg(K4(), MS())); kb = place([(None, U(K4(), MS()))], 7, 16, 77, 58)[0][1]; pd2 = stretch(PAD, 28, 45, 60, 40); redo('sy35', fg(X(kb, fat(pd2, 3)), pd2))
-NJ = U(X(D('M47 17C63 17 78 34 78 55Q77 67 71 70L69 81H26L22 71Q15 67 15 57C15 35 31 17 47 17Z'), D('M22 45Q21 43 25 43Q47 46 69 43Q73 43 72 45L73 61Q73 64 69 64H26Q21 64 21.5 61Z')), C(34, 53.5, 3.5), C(57, 53.5, 3.5)); redo('sy37', fg(NJ))
+NJ = U(X(D('M46.5 17C63 17 78 37 78 57Q78 68 74 71Q70 74 68 80H27Q24 74 19 71Q15 68 15 57C15 37 30 17 46.5 17Z'), D('M30 43H64Q66 43 67.5 44.5L70 47Q71 48.5 71 51V57Q71 59.5 69.5 61L67.5 63Q66 64.5 64 64.5H30Q28 64.5 26.5 63L24.5 61Q23 59.5 23 57V51Q23 48.5 24.5 47L26.5 44.5Q28 43 30 43Z')), C(34.5, 53.5, 3.6), C(57.5, 53.5, 3.6)); redo('sy37', fg(NJ))
 nf = stretch(NJ, 36, 36, 28, 28); redo('sy38', fg(X(D('M7 25Q24 13 48 25T93 28V71Q74 86 48 74T7 71Z'), nf)))
 VE = [(W, C(50, 50, 33)), ('#1b7fe0', O(50, 50, 28, 2.3)), ('#1b7fe0', S('M33 50L46 62L68 39', 8, 'b'))]; redo('sy40', VE); redo('sy39', VE)
 def two(a, b, s): f = face(*a, s); return U(X(face(*b, s), fat(R(*a, s, s, 7), 2.6)), f)
@@ -476,7 +506,7 @@ fp = person(28, 26, 45, 49); ha = fat(fp, 5); GP = U(X(person(10, 37, 34, 38), h
 redo('sy58', fg(X(R(14, 31, 72, 40, 1), R(31.5, 35, 36, 31.5), *[EL(x, y, 5, 3.8) for x in (22, 78) for y in (39.5, 51, 62.5)]))); redo('sy57', fg(X(U(R(13, 28, 19, 47), R(68, 28, 19, 47), R(30, 33.5, 40, 4.3), R(30, 64, 40, 4.3)), *[EL(x, y, 5, 3.6) for x in (22.5, 77.5) for y in (28.5, 39.5, 51, 63, 74.5)])))
 bs = star(50, 50, 36, .86, 24); redo('sy61', fg(bs))
 for i, t in enumerate('NEO NOU NEU NY MOI ÚJ'.split()): w = {2: 27, 3: 49}[len(t)]; redo(f'sy{62+i}', [(W, bs), (K, tx(t, 50-w/2, 40 if t != 'ÚJ' else 34, w, 22 if t != 'ÚJ' else 28, 800))])
-redo('sy68', [(W, bs), (K, stretch(T('ใหม่', 0, 0, 50, 50, 'NotoSansThai', 300), 27, 37, 43, 26))]); redo('sy69', [(W, bs), (K, stretch(T('جديد', 0, 0, 50, 50, 'NotoSansArabic', 400), 27, 45, 46, 22))])
+redo('sy68', [(W, bs), (K, stretch(T('ใหม่', 0, 0, 50, 50, 'ThaiLooped', 400), 26, 39.5, 43, 23))]); redo('sy69', [(W, bs), (K, stretch(T('جديد', 0, 0, 50, 50, 'NotoSansArabic', 400), 27, 48.5, 46.5, 18.5))])
 redo('mi66', [('#d81f26', C(50, 50, 29)), (W, C(50, 50, 24)), (K, tx('19', 30, 37, 41, 26, 700))])
 DS = D('M39 18L29 19.5Q22 22 18 27Q8 45 7 68Q16 78 29.5 79L34 72.5Q28 71 22 65Q34 73 50 73Q66 73 78 65Q72 71 66 72.5L70.5 79Q84 78 93 68Q92 45 82 27Q78 22 71 19.5L61 18V19.5Q71 21.5 78 27.5Q66 21 50 21Q34 21 21.5 27.5Q29 21.5 39 19.5Z')
 redo('so11', fg(X(DS, EL(36.5, 53, 7.6, 8), EL(63.5, 53, 7.6, 8))))
@@ -502,7 +532,7 @@ redo('co19', [(GR, X(L['co19'][2][0][1], S('M30 30L70 70M70 30L30 70', 4, 'b')))
 for n in range(4): redo(f'mi{27+n}', fg(box(14, 23, 77, 47, 3.6), R(7, 38, 8, 17), *[R(x, 34, 14, 25) for x in (65.5, 45.5, 27)[:n]]))
 pil = lambda y: box(38, y, 27, 15, 2.8, 6.5)
 for n in range(4): redo(f'mi{21+n}', [(None, U(*[pil(y) for y in (19, 42, 66)]))] + ([('#a3a5a4', U(*[R(41.5, y+3.5, 20, 8, 3.5) for y in (66, 42, 19)[:n]]))] if n else []))
-SF = fat(star(50, 54, 38, .47), 6); SO = X(SF, star(50, 54, 38, .47)); redo('mi11', fg(SO)); redo('mi12', fg(SO, I(SF, R(0, 0, 50, 100)))); redo('mi13', fg(SF)); redo('mi14', fg(SF)); redo('mi15', [(None, SF), ('#69767d', star(50, 54, 38, .47))])
+SF = fat(star(50, 54, 38, .37), 6); SO = X(SF, star(50, 54, 38, .37)); redo('mi11', fg(SO)); redo('mi12', fg(SO, I(SF, R(0, 0, 50, 100)))); redo('mi13', fg(SF)); redo('mi14', fg(SF)); redo('mi15', [(None, SF), ('#69767d', star(50, 54, 38, .37))])
 redo('mi17', fg(stretch(HEART, 20.5, 20, 59.5, 60), R(77, 17, 15, 4.3)))
 redo('mi40', [(c, q) for c, q in place(L['mi40'][2][:2], *json.load(open(HERE + '/boxes.json'))['mi40'])] + [(K, U(R(46, 35.5, 7.5, 22), R(46, 65, 7.5, 7)))]); redo('mi65', [('#d81f26', C(50, 50, 29)), (W, U(P('45.5,31 55,31 53.5,58 47,58'), C(50.3, 67, 5.3)))])
 for i, n in ((7, 1), (8, 2), (9, 2), (10, 3)): redo(f'mi{i}', fg(P('14,38 25,38 47,19 47,83 25,64 14,64'), *[S(f'M{x} {a}Q{x+q} 51 {x} {102-a}', 3.6, 'b') for x, a, q in ((53, 38, 10), (61, 31.5, 17), (69, 25, 24))[:n]]))
@@ -510,9 +540,32 @@ redo('mi25', fg(X(P('30,38 72,38 67,51 22,51'), fat(stretch(PAD, 57.5, 47, 20.5,
 redo('mi57', fg(D('M14 28Q14 22 20 22H44Q48 22 50 25L51.5 28Q53 29.5 56 29.5H80Q86 29.5 86 36V74Q86 81 80 81H20Q14 81 14 75Z'))); redo('ke14', fg(S('M35 34Q36 20 50 20Q65 20 65 34Q65 43 57 48Q51 52 51 62', 10, 'b'), R(45.5, 69, 11, 11))); redo('ke13', fg(P('43,15 57,15 54.5,62 45.5,62'), R(44, 72, 12, 12))); redo('ke25', fg(D('M29 14C31 42 69 42 71 14H78C76 52 24 52 22 14Z')))
 redo('ke18', fg(R(45, 25, 8, 9), D('M45 49H53V58Q53 66 46 68L45 64.5Q49 63 49 58H45Z'))); redo('ke22', fg(D('M44 10H55V20Q54 32 46 35L44.5 31Q49 28 49 21H44Z')))
 redo('mi42', fg(X(R(30, 18, 40, 65, 8), R(37.5, 26, 25, 46)))); redo('sy83', fg(S('M24 80V61H76V80Q50 67 24 80Z', 1.6, 'b')))
+redo('ke2', fg(D('M55 18V66H46V33Q42 36 38 37V29.5Q45 26 48 18Z'))); redo('sy46', fg(X(stretch(PAD, 51, 38, 36, 25), fat(P('24,46 37,46 37,38 57,50.5 37,63 37,55 24,55'), 3.4)), P('24,46 37,46 37,38 57,50.5 37,63 37,55 24,55')))
+redo('mi56', fg(P('21,45.5 38,45.5 38,35 50,49.5 38,64 38,53.5 21,53.5'), S('M50 37L74.5 62M74.5 37L50 62', 3.6, 'b'))); redo('mi45', fg(X(BL, S('M20 23L84 87', 9.5, 'b')), S('M18 18L80 80', 5.5, 'b')))
+redo('sy5', fg(O(49.5, 50, 29.2, 6.8), R(20, 47, 59, 6), X(EL(49.5, 50, 14.2, 31), EL(49.5, 50, 9.2, 26)), S('M31 31Q49.5 43 68 31', 5.4, 'b'), S('M31 69Q49.5 57 68 69', 5.4, 'b')))
+redo('mi45', fg(X(BL, S('M13 11.5L86 85', 12.4, 'b')), S('M19 17.5L78 77', 8, 'b')))
+FF = D('M39 68V42H35V38H39V36.5Q39 25 50 25Q55 25 61 27V68H56V30.5Q53 29.3 50 29.3Q44 29.3 44 36.5V38H51V42H44V68Z'); redo('mi47', fg(FF))
+redo('mi48', fg(D('M39 68V42H35V38H39V36.5Q39 25 50 25Q55 25 58.7 26.7L57.3 30.7Q53.5 29.3 50 29.3Q44 29.3 44 36.5V38H61V68H56V42H44V68Z')))
 # every symbol sits exactly where the console's own does
 for i, b in json.load(open(HERE + '/boxes.json')).items():
     L[i] = (*L[i][:2], place(L[i][2], *b), L[i][3])
+# fine tuning: every contour has its own small shift and stretch (tools/parts.json)
+def contours(p):
+    out = []
+    for c in U(p).contours:
+        q = Path(); c.draw(q.getPen(glyphSet=None)); out.append(q)
+    return out
+def nudge(q, t):
+    l, tp, r, b = q.bounds; return stretch(q, l+t[0], tp+t[1], max(.3, r-l+t[2]-t[0]), max(.3, b-tp+t[3]-t[1]))
+def tuned(layers, parts):
+    res = []; parts = iter(parts)
+    for c, p in layers:
+        out = Path()
+        for q in contours(p): out = op(out, nudge(q, next(parts)), PathOp.XOR)
+        res.append((c, out))
+    return res
+if os.path.exists(HERE + '/parts.json') and not os.environ.get('NO_PARTS'):
+    for i, t in json.load(open(HERE + '/parts.json')).items(): L[i] = (*L[i][:2], tuned(L[i][2], t), L[i][3])
 # ---------- chinese: GB18030 private-use slots and the real characters they stand for ----------
 CN = '2E81 20087 20089 200CC 2E84 3473 3447 2E88 2E8B 9FB4 359E 361A 360E 2E8C 2E97 396E 3918 9FB5 39CF 39DF 3A73 39D0 9FB6 9FB7 3B4E 3C6E 3CE0 2EA7 215D7 9FB8 2EAA 4056 415F 2EAE 4337 2EB3 2EB6 2EB7 2298F 43B1 43AC 2EBB 43DD 44D6 4661 464C 9FB9 4723 4729 477C 478D 2ECA 4947 497A 497D 4982 4983 4985 4986 499F 499B 49B7 49B6 9FBA 241FE 4CA3 4C9F 4CA0 4CA1 4C77 4CA2 4D13 4D14 4D15 4D16 4D17 4D18 4D19 4DAE 9FBB'.split()
 missing = []

@@ -14,7 +14,7 @@ pip install fonttools brotli skia-pathops uharfbuzz
 python3 tools/build.py مجلد_الخطوط
 ```
 
-مجلد الخطوط فيه `NotoSansSC.ttf` و`NotoSansArabic.ttf` و`NotoSansThai.ttf` من Google Fonts.
+مجلد الخطوط فيه `NotoSansSC.ttf` و`NotoSansArabic.ttf` و`NotoSansThai.ttf` و`ThaiLooped.ttf` (وهو Noto Sans Thai Looped) من Google Fonts.
 
 ## المصادر
 
