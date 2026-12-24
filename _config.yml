@@ -1,0 +1,2 @@
+# GitHub Pages: publish the site only, not the build tools
+exclude: [tools, README.md]
