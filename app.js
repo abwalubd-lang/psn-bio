@@ -18,7 +18,7 @@ let sel = [0, 0], picked = -1, sorting = false, timer;
 function say(t) { $('msg').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('msg').textContent = '', 2600) }
 function refresh() {
   $('undo').disabled = !past.length;
-  bio.dir = bio.value ? 'auto' : 'rtl'; $('copy').disabled = $('save').disabled = $('sort').disabled = !bio.value;
+  bio.dir = bio.value ? 'auto' : 'rtl'; $('copy').disabled = $('save').disabled = $('back').disabled = $('sort').disabled = !bio.value;
   try { sessionStorage.setItem('psnbio.now', bio.value) } catch {}
   if (sorting) drawChips();
 }
@@ -176,6 +176,7 @@ $('save').onclick = () => {
 const ALL = GROUPS.flatMap(g => g.items);
 const DARK = new Set(['EFE8', 'EF91', 'F8E6', 'F8E4', 'F8E5', 'EFA5']);
 const FACE = { mi: 'F8E2', ps: 'F8B6', co: 'F880', so: 'F86E', lo: 'EFDD', sy: 'F874', ne: 'EF5C', ke: '', cn: '' };   // the symbol that stands for each type
+const SHORT = { co: 'أزرار', so: 'تواصل', lo: 'أجهزة', ke: 'أرقام' };
 let tab = 'mi';
 const plain = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْ]/g, '');
 const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e };
@@ -199,13 +200,13 @@ function symbol([h, name]) {
 function drawGrid() {
   const words = plain($('q').value).split(/\s+/).filter(Boolean), group = GROUPS.find(g => g.id === tab);
   const items = words.length ? ALL.filter(i => { const t = plain(i[1] + ' ' + i[2]); return words.every(w => t.includes(w)) }) : group.items;
-  $('name').textContent = words.length ? 'نتائج البحث' : group.name;
+  $('name').textContent = words.length ? 'نتائج البحث' : '';
   $('grid').replaceChildren(...items.map(symbol));
   if (!items.length) $('grid').append(el('p', 'ما لقينا رمز بهذا الاسم، جرّب كأس أو قلب'));
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !words.length && b.dataset.id === tab);
 }
 $('tabs').append(...GROUPS.map(g => {
-  const b = el('button', ch(FACE[g.id] || g.items[0][0])); b.dataset.id = g.id; b.title = g.name; b.setAttribute('aria-label', g.name);
+  const b = el('button', ''); b.append(el('i', ch(FACE[g.id] || g.items[0][0])), el('span', SHORT[g.id] || g.name)); b.dataset.id = g.id; b.setAttribute('aria-label', g.name);
   b.onclick = () => {
     const same = tab === g.id && !$('q').value; tab = g.id; $('q').value = ''; if (!same) drawGrid();
     if (!calm.matches && !same) $('grid').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' });

@@ -26,10 +26,13 @@
 <main>
   <div id="editor">
     <div class="panel">
-      <textarea id="bio" dir="rtl" rows="3" spellcheck="false" autocomplete="off" aria-label="نص النبذة" placeholder="اصنـــع نبذتك من هنا"></textarea>
-      <div id="chips" hidden aria-label="ترتيب الرموز"></div>
+      <div class="field">
+        <textarea id="bio" dir="rtl" rows="3" spellcheck="false" autocomplete="off" aria-label="نص النبذة" placeholder=" "></textarea>
+        <p class="hint" aria-hidden="true"><b>اصنـــع نبذتك من هنا</b><span>اكتب بالكيبورد أو اضغط على أي رمز تحت</span></p>
+        <div id="chips" hidden aria-label="ترتيب الرموز"></div>
+      </div>
       <div class="keys" id="writeTools">
-        <button id="space">مسافة</button><button id="line">سطر</button><button id="back">حذف</button><button id="undo">تراجع</button><button id="sort">ترتيب</button><button id="save">حفظ</button>
+        <button id="space"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9v5h12V9"/></svg>مسافة</button><button id="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 5v6H4M8 7l-4 4 4 4"/></svg>سطر</button><button id="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5h10v10H7l-5-5zM10 8l4 4M14 8l-4 4"/></svg>حذف</button><button id="undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h9a4 4 0 010 8H8"/></svg>تراجع</button><button id="sort"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M4 7l3-3 3 3M13 16V4M10 13l3 3 3-3"/></svg>ترتيب</button><button id="save"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14l-5-4-5 4z"/></svg>حفظ</button>
       </div>
       <div class="keys" id="sortTools" hidden>
         <button id="prev">قدّم</button><button id="next">أخّر</button><button id="dup">كرّر</button><button id="del">حذف</button><button id="end">تم</button>
@@ -39,9 +42,10 @@
   </div>
 
   <section id="picker" aria-label="الرموز">
-    <input id="q" type="search" placeholder="ابحث عن رمز" aria-label="بحث في الرموز">
+    <h2>اختـــر رموزك</h2>
+    <div class="find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg><input id="q" type="search" placeholder="ابحث عن رمز" aria-label="بحث في الرموز"></div>
     <div id="tabs" role="group" aria-label="نوع الرموز"></div>
-    <h2 id="name"></h2>
+    <h3 id="name"></h3>
     <div id="grid"></div>
   </section>
 </main>
