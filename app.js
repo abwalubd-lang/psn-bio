@@ -12,19 +12,19 @@ const WIDE = new Set(GROUPS.find(g => g.id === 'lo').items.map(i => i[0]));
 const isSym = c => NAMES.has(c) || /\p{Co}/u.test(c);
 
 const READY = [
-  ['صياد البلاتينيوم', '#1d3357', "{F8E3} PLATINUM {F8E3}\n{F8E2} {F8E1} {F8E0} {EFE8}\n{EFAA} {EFAA} {EFAA} {EFAA} {EFAA}"],
-  ['من أيام PS one', '#3a3030', "{EFDE}\n{F8BC} {F8ED}\n{F8EE} {EFDD}\n{F883} {F880} {F881} {F882}"],
-  ['طاقتي اليوم', '#1f3d35', "{F8D3} GAMING\n{F8D1} WORK\n{F8D0} SLEEP"],
-  ['شفرة سرية', '#33264a', "{F888} {F88B} {F889} {F88C}\n{F884} {F885} {F886} {F887}\n{F883} {F880} {F881} {F882}"],
-  ['حالتي', '#22383f', "{F87B} Online now\n{F876} Night player\n{EFF9} Mic on"],
-  ['قوانين اللعب', '#46272b', "{F87D} Respect\n{F87D} Good vibes\n{EFD4} No toxicity"],
-  ['تقييمي', '#453619', "Story {EFAA}{EFAA}{EFAA}{EFAA}{EFAA}\nOnline {EFAA}{EFAA}{EFAA}{EFAC}{EFAB}\nPatience {EFAA}{EFAB}{EFAB}{EFAB}{EFAB}"],
-  ['حساباتي', '#2b2c52', "{EFE3} discord\n{F870} twitch\n{F86E} youtube"],
-  ['نينجا', '#2c2f33', "{EFFA}\nSILENT MODE\n{F8E9} {EFAE} {EFA6}"],
-  ['قلب اللعبة', '#4a2438', "{EFA9} {EFBD} {F875} {EFBD} {EFA9}\nLOVE THE GAME\n{EFCE}"],
-  ['المركز الأول', '#4a3a1c', "{F866}\nTOP PLAYER\n{F8E2} {F8E2} {F8E2}"],
-  ['ارفع الصوت', '#173d47', "{F8E9} {F8D5} {EFB8} {F8D7}\nVOLUME UP\n{F8D7} {EFB8} {F8D5} {F8E9}"],
-].map(([name, tint, text]) => ({ name, tint, text: make(text) }));
+  ['صياد البلاتينيوم', "{F8E3} PLATINUM {F8E3}\n{F8E2} {F8E1} {F8E0} {EFE8}\n{EFAA} {EFAA} {EFAA} {EFAA} {EFAA}"],
+  ['من أيام PS one', "{EFDE}\n{F8BC} {F8ED}\n{F8EE} {EFDD}\n{F883} {F880} {F881} {F882}"],
+  ['طاقتي اليوم', "{F8D3} GAMING\n{F8D1} WORK\n{F8D0} SLEEP"],
+  ['شفرة سرية', "{F888} {F88B} {F889} {F88C}\n{F884} {F885} {F886} {F887}\n{F883} {F880} {F881} {F882}"],
+  ['حالتي', "{F87B} Online now\n{F876} Night player\n{EFF9} Mic on"],
+  ['قوانين اللعب', "{F87D} Respect\n{F87D} Good vibes\n{EFD4} No toxicity"],
+  ['تقييمي', "Story {EFAA}{EFAA}{EFAA}{EFAA}{EFAA}\nOnline {EFAA}{EFAA}{EFAA}{EFAC}{EFAB}\nPatience {EFAA}{EFAB}{EFAB}{EFAB}{EFAB}"],
+  ['حساباتي', "{EFE3} discord\n{F870} twitch\n{F86E} youtube"],
+  ['نينجا', "{EFFA}\nSILENT MODE\n{F8E9} {EFAE} {EFA6}"],
+  ['قلب اللعبة', "{EFA9} {EFBD} {F875} {EFBD} {EFA9}\nLOVE THE GAME\n{EFCE}"],
+  ['المركز الأول', "{F866}\nTOP PLAYER\n{F8E2} {F8E2} {F8E2}"],
+  ['ارفع الصوت', "{F8E9} {F8D5} {EFB8} {F8D7}\nVOLUME UP\n{F8D7} {EFB8} {F8D5} {F8E9}"],
+].map(([name, text]) => ({ name, text: make(text) }));
 
 // ---------- history ----------
 let past = [], future = [], shown = '', typingAt = 0;
@@ -161,10 +161,9 @@ async function copy(text, button) {
 }
 $('copy').onclick = () => copy(bio.value, $('copy'));
 let saved = store.get('saved', []);
-function card({ name, tint, text }, remove) {
+function card({ name, text }, remove) {
   const box = document.createElement('article'), row = document.createElement('div');
   const add = (to, tag, t, c = '') => { const e = document.createElement(tag); e.textContent = t; e.className = c; to.append(e); return e };
-  if (tint) box.style.setProperty('--tint', tint);
   add(box, 'h3', name); add(box, 'pre', text); box.append(row);
   const c = add(row, 'button', 'نسخ', 'copy'); c.setAttribute('aria-label', 'نسخ ' + name); c.onclick = () => copy(text, c);
   add(row, 'button', 'عدّل').onclick = () => { if (sorting) mode(false); commit(text); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); say('عدّل عليه براحتك') };
