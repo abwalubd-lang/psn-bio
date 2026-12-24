@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مصمم بايو السوني</title>
-<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Dark charcoal page that blurs into black at the screen edges, an empty bio in a small profile panel, a compact sheet of 363 symbols, and one ruled sheet of twelve ready-made bios that copy with one tap. Also called PS symbols, PSN About Me editor.">
+<meta name="claude:search" content="Arabic PSN bio maker: pick PlayStation symbols that only show on the console, see their real shapes, write and rearrange them, then copy the text for a PlayStation profile. Centred dark charcoal page with a large trophy that turns into whichever symbol is tapped; it blurs into black at the screen edges, an empty bio in a small profile panel, a compact sheet of 363 symbols, and one ruled sheet of twelve ready-made bios that copy with one tap. Also called PS symbols, PSN About Me editor.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
@@ -14,21 +14,18 @@
 <body>
 <div class="edge" aria-hidden="true"></div>
 <header>
-  <div>
-    <h1>صمّم نبذتك في السوني</h1>
-    <p>اختر رموزك وانسخها، أو خذ <a href="#designs">نبذة جاهزة</a>.</p>
+  <div class="stage" aria-hidden="true">
+    <svg viewBox="0 0 126 56"><path d="M30 6l25 44H5z"/><circle cx="100" cy="28" r="23"/></svg>
+    <span id="big">&#xF8E3;</span>
+    <svg viewBox="0 0 126 56"><path d="M5 7l42 42M47 7L5 49"/><path d="M79 7h42v42H79z"/></svg>
   </div>
-  <svg class="art" viewBox="0 0 268 56" aria-hidden="true"><path d="M30 6l25 44H5z"/><circle cx="100" cy="28" r="23"/><path d="M150 7l42 42M192 7l-42 42"/><path d="M220 7h42v42h-42z"/></svg>
+  <h1>صمّم نبذتك في السوني</h1>
+  <p>اختر رموزك وانسخها، أو خذ <a href="#designs">نبذة جاهزة</a>.</p>
 </header>
 
 <main>
   <div id="editor">
     <div class="panel">
-      <div class="who">
-        <span class="face" aria-hidden="true">&#xF874;</span>
-        <h2>نبذتك</h2>
-        <button id="copy" class="copy">نسخ</button>
-      </div>
       <textarea id="bio" dir="rtl" rows="3" spellcheck="false" autocomplete="off" aria-label="نص النبذة" placeholder="اصنع نبذتك من هنا"></textarea>
       <div id="chips" hidden aria-label="ترتيب الرموز"></div>
       <div class="keys" id="writeTools">
@@ -37,12 +34,14 @@
       <div class="keys" id="sortTools" hidden>
         <button id="prev">قدّم</button><button id="next">أخّر</button><button id="dup">كرّر</button><button id="del">حذف</button><button id="end">تم</button>
       </div>
+      <button id="copy" class="copy">نسخ</button>
     </div>
   </div>
 
   <section id="picker" aria-label="الرموز">
+    <input id="q" type="search" placeholder="ابحث عن رمز" aria-label="بحث في الرموز">
     <div id="tabs" role="group" aria-label="نوع الرموز"></div>
-    <div class="find"><h2 id="name"></h2><input id="q" type="search" placeholder="ابحث عن رمز" aria-label="بحث في الرموز"></div>
+    <h2 id="name"></h2>
     <div id="grid"></div>
   </section>
 </main>
