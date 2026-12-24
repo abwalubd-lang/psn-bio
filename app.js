@@ -218,6 +218,14 @@ $('q').addEventListener('input', drawGrid);
 // on phones the keyboard leaves little room, so the search moves to the top while typing
 $('q').addEventListener('focus', () => { if (matchMedia('(max-width:640px)').matches) setTimeout(() => $('q').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }), 250) });
 
+// touching or scrolling anything outside a text box puts the phone keyboard away
+const typing = () => [bio, $('q')].find(e => e === document.activeElement);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, e => {
+  if (!typing() || e.target.closest?.('.field,.find')) return;
+  setTimeout(() => typing()?.blur(), 60);   // after the tap itself has done its work
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') typing()?.blur() });
+
 // ---------- start ----------
 try { localStorage.removeItem('psnbio.draft'); shown = bio.value = sessionStorage.getItem('psnbio.now') || '' } catch {}
 sel = [shown.length, shown.length];
