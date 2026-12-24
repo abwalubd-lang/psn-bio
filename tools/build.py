@@ -57,6 +57,38 @@ def S(d, w=6, cap='r'):
     p.convertConicsToQuads(); return U(p)
 def O(x, y, r, w): return X(C(x, y, r+w/2), C(x, y, r-w/2))
 def box(x, y, w, h, t=5, r=0): return X(R(x, y, w, h, r), R(x+t, y+t, w-2*t, h-2*t, max(0, r-t)))
+def stretch(p, x, y, w, h):
+    l, t, r, b = p.bounds; out = Path(); sx, sy = w/(r-l), h/(b-t)
+    p.draw(TransformPen(out.getPen(glyphSet=None), (sx, 0, 0, sy, x-sx*l, y-sy*t))); return out
+def bounds(layers): return U(*[p for _, p in layers]).bounds
+def place(layers, x0, y0, x1, y1):
+    l, t, r, b = bounds(layers); sx, sy = (x1-x0)/(r-l), (y1-y0)/(b-t); res = []
+    for c, p in layers:
+        out = Path(); p.draw(TransformPen(out.getPen(glyphSet=None), (sx, 0, 0, sy, x0-sx*l, y0-sy*t))); res.append((c, out))
+    return res
+def mix(stops, t):
+    for (a, c), (b, d) in zip(stops, stops[1:]):
+        if t <= b:
+            k = max(0, (t-a)/((b-a) or 1)); f = lambda s: [int(s[i:i+2], 16) for i in (1, 3, 5)]
+            return '#%02x%02x%02x' % tuple(round(u+(v-u)*k) for u, v in zip(f(c), f(d)))
+    return stops[-1][1]
+def grad(p, stops, x0, y0, x1, y1, n=16):
+    """linear gradient as flat bands: COLRv0 colour fonts work in every browser"""
+    stops = [(i/(len(stops)-1), c) if isinstance(c, str) else c for i, c in enumerate(stops)]
+    dx, dy = x1-x0, y1-y0; L2 = dx*dx+dy*dy; nx, ny = -dy*200/math.sqrt(L2), dx*200/math.sqrt(L2); out = []
+    for i in range(n):
+        a = -50 if i == 0 else i/n; b = 50 if i == n-1 else (i+1)/n+.35/n
+        q = [(x0+dx*t+k*nx, y0+dy*t+k*ny) for t, k in ((a, 1), (b, 1), (b, -1), (a, -1))]
+        band = I(p, P(' '.join(f'{u:.2f},{v:.2f}' for u, v in q)))
+        if len(list(band.segments)): out.append((mix(stops, (i+.5)/n), band))
+    return out
+def conic(p, cx, cy, stops, a0=0, a1=360, n=36):
+    stops = [(i/(len(stops)-1), c) for i, c in enumerate(stops)]; out = []
+    for i in range(n):
+        a, b = (math.radians(a0+(a1-a0)*k/n) for k in (i, i+1.3)); f = lambda t: f'{cx+150*math.cos(t):.2f},{cy+150*math.sin(t):.2f}'
+        band = I(p, P(f'{cx},{cy} {f(a)} {f(b)}'))
+        if len(list(band.segments)): out.append((mix(stops, (i+.5)/n), band))
+    return out
 def fat(p, w):
     q = Path(p); q.stroke(w, LineCap.ROUND_CAP, LineJoin.ROUND_JOIN, 4); q.convertConicsToQuads(); return U(p, q)
 _f = {}
@@ -73,26 +105,26 @@ def T(text, x, y, w, h, font='NotoSansSC', wght=700, raw=False):
     out = U(out)
     return out if raw else fit(out, x, y, w, h)
 
-W, K = '#ffffff', '#15171a'
-GR, DK, MID = '#b9bbbe', '#36383b', '#8e9196'
+W, K = '#ffffff', '#000000'
+GR, DK, MID = '#b9bcbd', '#454641', '#adb0ae'
 fg = lambda *p: [(None, U(*p))]
 
 # ---------- shared parts ----------
-def lockp(x, y, w): return U(R(x, y+w*.45, w, w*.78, w*.1), S(f'M{x+w*.22} {y+w*.5}V{y+w*.3}a{w*.28} {w*.28} 0 0 1 {w*.56} 0V{y+w*.5}', w*.15, 'b'))
-def lock(x, y, w): return X(lockp(x, y, w), C(x+w/2, y+w*.78, w*.11), R(x+w*.46, y+w*.8, w*.08, w*.2))
-def with_lock(layers, x=62, y=52, w=30):
-    halo = fat(lockp(x, y, w), 6)
+def lockp(x, y, w, solid=False): return stretch(U(R(38, 30, 24, 15, 8) if solid else Path(), R(29, 43.5, 42, 36, 3), S('M36.8 45V38Q37 22.8 50 22.8Q63 22.8 63.2 38V45', 5.6, 'b')), x, y, w, w*1.22)
+def lock(x, y, w): return X(lockp(x, y, w), C(x+w/2, y+w*.79, w*.11), R(x+w*.44, y+w*.8, w*.12, w*.22, w*.05))
+def with_lock(layers, x=66, y=50, w=23):
+    halo = fat(lockp(x, y, w, True), 3)
     return [(c, X(p, halo)) for c, p in layers] + [(None, lock(x, y, w))]
-PAD = D('M28 28C34 28 36 32 40 32H60C64 32 66 28 72 28C84 28 95 56 95 70C95 83 81 83 75 72C71 64 68 62 62 62H38C32 62 29 64 25 72C19 83 5 83 5 70C5 56 16 28 28 28Z')
+PAD = D('M22 0C30 0 32 5 38 5H62C68 5 70 0 78 0C87 0 90 8 92 18L99 50C101 60 95 64 88 64C82 64 79 60 76 54C72 46 70 43 62 43H38C30 43 28 46 24 54C21 60 18 64 12 64C5 64 -1 60 1 50L8 18C10 8 13 0 22 0Z')
 def pad(x, y, w): return fit(PAD, x, y, w, w)
 LOGO = lambda x, y, w: ico('playstation', x, y, w, w)
 def face(x, y, w):
-    q = w/100
-    return X(R(x, y, w, w, 20*q), EL(x+32*q, y+36*q, 6*q, 9*q), EL(x+68*q, y+36*q, 6*q, 9*q), S(f'M{x+22*q} {y+60*q}Q{x+50*q} {y+92*q} {x+78*q} {y+60*q}', 8*q))
+    q = w/78; m = lambda v: x+(v-11)*q; n = lambda v: y+(v-11)*q
+    return X(R(x, y, w, w, 13*q), C(m(33), n(42), 6*q), C(m(67), n(42), 6*q), S(f'M{m(35)} {n(65)}Q{m(50)} {n(75)} {m(65)} {n(65)}', 9*q))
 def star(cx, cy, r, inner=.4, n=5):
     return P(' '.join(f'{cx+(r if i%2==0 else r*inner)*math.sin(math.pi*i/n):.3f},{cy-(r if i%2==0 else r*inner)*math.cos(math.pi*i/n):.3f}' for i in range(2*n)))
 def spark(x, y, r): return D(f'M{x} {y-r}Q{x+r*.15} {y-r*.15} {x+r} {y}Q{x+r*.15} {y+r*.15} {x} {y+r}Q{x-r*.15} {y+r*.15} {x-r} {y}Q{x-r*.15} {y-r*.15} {x} {y-r}Z')
-HEART = D('M50 90C44 82 8 58 8 34C8 18 19 10 30 10C40 10 47 16 50 24C53 16 60 10 70 10C81 10 92 18 92 34C92 58 56 82 50 90Z')
+HEART = D('M50 88L18 49C6 33 16 14 33 14C41 14 47 18 50 24C53 18 59 14 67 14C84 14 94 33 82 49Z')
 CLOUD = D('M22 78C10 78 3 70 3 60C3 50 11 43 20 43C22 28 35 18 49 18C64 18 76 28 79 43C90 43 97 51 97 61C97 71 89 78 79 78Z')
 def plusbody(): return U(R(33, 8, 34, 84, 7), R(8, 33, 84, 34, 7))
 def plusmarks():
@@ -112,8 +144,8 @@ def stick(ch=None, arrow=None):
         ar = M(P('50,34 66,52 56,52 56,66 44,66 44,52 34,52'), .85, x=d*math.sin(a), y=y-1-d*math.cos(a)*(.98), rot=arrow)
         h = fat(ar, 6); l = [(c, X(p, h)) for c, p in l] + [(GR, ar)]
     return l
-def key(p): return [(GR, R(7, 18, 86, 64, 12)), (DK, p)]
-def btn(p): return [(GR, C(50, 50, 42)), (DK, p)]
+def key(p): return [(GR, R(7, 18, 86, 64, 13)), (DK, p)]
+def btn(p): return [(GR, C(50, 50, 42)), ('#323232', p)]
 def chip(t, bg, col, w=62, x=None): # small label
     x = (180-w)/2; return [(bg, R(x, 27, w, 46, 9)), (col, T(t, x+7, 34, w-14, 32))]
 def lpill(p, bg, col): return [(bg, R(5, 22, 170, 56, 10)), (col, p)]
@@ -126,21 +158,21 @@ def burst(t=None, font='NotoSansSC'):
     b = star(50, 50, 48, .84, 20)
     return fg(b if t is None else X(b, T(t, 20, 31, 60, 38, font, 800)))
 def seal(col, p, ring=None): return ([(ring, C(50, 50, 42)), (W, C(50, 50, 35))] if ring else [(col, C(50, 50, 42))]) + [(K if ring else W, p)]
-def dashes(*lines, w=2.4):
+def dashes(*lines, w=1.5):
     out = []
     for x1, y1, x2, y2 in lines:
-        L = math.hypot(x2-x1, y2-y1); n = max(3, round(L/8)) ; n += 1-n % 2; dx, dy = (x2-x1)/n, (y2-y1)/n
+        L = math.hypot(x2-x1, y2-y1); n = max(3, round(L/5)) ; n += 1-n % 2; dx, dy = (x2-x1)/n, (y2-y1)/n
         for i in range(0, n, 2): out.append(S(f'M{x1+dx*i} {y1+dy*i}L{x1+dx*(i+1)} {y1+dy*(i+1)}', w, 'b'))
     return U(*out)
 def dbox(x, y, w, h): return dashes((x, y, x+w, y), (x+w, y, x+w, y+h), (x+w, y+h, x, y+h), (x, y+h, x, y))
 FR = dbox(10, 10, 80, 80)
 def ringctl(small, dots): # dotted dial with a small circle on one side
     seg = O(50, 50, 24, 13)
-    for i in range(8): seg = X(seg, M(R(48.4, 5, 3.2, 28), rot=i*45+22.5))
+    for i in range(8): seg = X(seg, M(R(46.8, 5, 6.4, 34), rot=i*45+22.5))
     dx, dy = {'l': (-1, 0), 'r': (1, 0), 'u': (0, -1), 'd': (0, 1)}[small]
     seg = M(seg, x=-dx*8, y=-dy*8); k = (50+dx*32, 50+dy*32)
     pos = [(84, 12)] if dots == 1 else ([(84, 12), (84, 26)] if small in 'ud' else [(70, 10), (84, 10)])
-    return fg(X(seg, C(*k, 15)), O(*k, 9, 5), *[C(a, b, 4.8) for a, b in pos])
+    return fg(X(seg, C(*k, 9)), O(*k, 10.5, 4), *[C(a, b, 4.8) for a, b in pos])
 def hexcube():
     return fg(P('48,48 48,95 9,74 9,29'), P('52,48 52,95 91,74 91,29'), P('50,5 89,25.5 50,45 11,25.5'))
 def arc(cx, cy, r, a1, a2, w=6, cap='r'):
@@ -157,7 +189,7 @@ def cyl(): return U(X(D('M18 22V78C18 95 82 95 82 78V22Z'), D('M18 26C18 42 82 4
 def gauge(flip):
     p = U(arc(50, 50, 38, -90, 25, 5.5), M(P('50,38 63,58 37,58'), x=35, y=22, rot=205), S('M28 64L58 46', 7), *[M(R(47.5, 8, 5, 9), rot=a) for a in range(135, 341, 23)], C(50, 12, 6.5))
     return fg((p if not flip else U(arc(50, 50, 38, -90, -205, 5.5), C(50, 12, 6.5), S('M28 64L58 46', 7), *[M(R(47.5, 8, 5, 9), rot=a) for a in range(20, 160, 23)])))
-def person(x, y, w): return fit(U(C(50, 28, 22), D('M8 92C8 66 26 56 50 56C74 56 92 66 92 92Z')), x, y, w, w)
+def person(x, y, w, h=None): return stretch(U(EL(49.5, 45, 15.3, 16.2), R(43, 56, 12.8, 12), D('M25 84C25 72 32 67 41 65H58C67 67 74 72 74 84Z')), x, y, w, h or w*1.12)
 def pyramid(hi):
     out = []
     for i, (a, b) in enumerate([(8, 30), (34, 52), (56, 72), (76, 92)]):
@@ -215,7 +247,7 @@ add('so2', 'يوتيوب ملون', 'youtube', [('#ff0000', R(5, 19, 90, 62, 16)
 add('so3', 'تويتر ملون', 'twitter x', [tile('#1da1f2'), (W, ico('twitter', 17, 17, 66, 66))])
 add('so4', 'تويتش ملون', 'twitch', [tile('#9146ff'), (W, ico('twitch', 17, 15, 66, 70))])
 add('so5', 'سبوتيفاي ملون', 'spotify music موسيقى', [('#1ed760', ico('spotify'))])
-NOTE = D('M34 24L74 14V66A12 10 0 1 1 66 57V32L42 38V74A12 10 0 1 1 34 65Z')
+NOTE = D('M32 23Q32 18.5 36.5 17.5L71 10.8Q76 10 76 15V64C76 72 71 76 64 76C57 76 53.5 72 53.5 67C53.5 60 59 57 64 56L68 55Q70 54.5 70 51V33Q70 29.5 66 30.3L41 35.5Q38.5 36 38.5 39V75C38.5 84 33 88 26.5 88C20 88 16 84 16 78.5C16 72 21 69 27 68L30 67.3Q32 67 32 63Z')
 add('so6', 'ابل ميوزك ملون', 'apple music موسيقى', [tile('#fa3350'), (W, NOTE)])
 EA = X(C(50, 50, 42), ico('ea', 17, 17, 66, 66)); add('so7', 'EA ملون', 'ea play', [('#ff4747', EA)])
 add('so8', 'EA مقفل', 'ea play lock قفل', with_lock([('#ff4747', M(EA, .82, -7, -8))]))
@@ -266,14 +298,13 @@ add('ne3', 'معلومات', 'info', fg(X(C(50, 50, 42), C(50, 27, 7), D('M37 42
 add('ne5', 'توفير الطاقة ملون', 'leaf eco ورقة', [('#4fce80', leaf(1))]); add('ne6', 'توفير الطاقة', 'leaf eco ورقة', fg(leaf(0))); add('ne9', 'سحابة ألعاب', 'cloud streaming بث', fg(X(CLOUD, M(PAD, .5, 0, 10))))
 add('ne10', 'خطوط سريعة', 'speed lines سرعة', fg(P('88,16 92,24 40,50 74,46 78,54 14,88 10,80 60,54 24,58 20,50')))
 # ---------- controller ----------
-for i, t in enumerate('L1 L2 L3'.split()): add(f'co{i+2}', 'زر '+t, 'button يد', key(T(t, 20, 28, 60, 44)))
-for i, t in enumerate('R1 R2 R3'.split()): add(f'co{i+6}', 'زر '+t, 'button يد', key(T(t, 20, 28, 60, 44)))
+for i, t in enumerate('L1 L2 L3'.split()): add(f'co{i+2}', 'زر '+t, 'button يد', key(stretch(T(t, 20, 28, 60, 44), 25, 30, 50, 39)))
+for i, t in enumerate('R1 R2 R3'.split()): add(f'co{i+6}', 'زر '+t, 'button يد', key(stretch(T(t, 20, 28, 60, 44), 25, 30, 50, 39)))
 add('co1', 'عصا L', 'left stick انالوق', stick('L')); add('co5', 'عصا R', 'right stick انالوق', stick('R'))
 add('co9', 'زر Create', 'share مشاركة', key(S('M50 34V58M24 40L36 62M76 40L64 62', 7, 'b'))); add('co10', 'زر Options', 'options خيارات قائمة', key(U(R(26, 32, 48, 6), R(26, 47, 48, 6), R(26, 62, 48, 6))))
-add('co11', 'مربع', 'square button زر', btn(box(28, 28, 44, 44, 6))); add('co12', 'مثلث', 'triangle button زر', btn(S('M50 24L76 67H24Z', 6, 'b'))); add('co13', 'إكس', 'cross x button زر', btn(S('M30 30L70 70M70 30L30 70', 7, 'b'))); add('co14', 'دائرة', 'circle button زر', btn(O(50, 50, 23, 6)))
-AR = P('50,32 74,58 26,58')
-for i, n, r in ((15, 'فوق', 0), (16, 'يمين', 90), (17, 'تحت', 180), (18, 'يسار', 270)): add(f'co{i}', 'سهم '+n, 'dpad arrow direction', key(M(AR, x={90: 5, 270: -5}.get(r, 0), y={0: 3, 180: -3}.get(r, 0), rot=r)))
-dp = D('M38 10Q38 5 43 5H57Q62 5 62 10V28L50 41L38 28Z'); add('co19', 'أسهم اليد', 'dpad directional اتجاهات', [(GR, U(*[M(dp, rot=a) for a in (0, 90, 180, 270)]))])
+add('co11', 'مربع', 'square button زر', btn(box(24, 24, 52, 52, 6.5))); add('co12', 'مثلث', 'triangle button زر', btn(S('M50 26L73 66H27Z', 6.5, 'b'))); add('co13', 'إكس', 'cross x button زر', btn(S('M27 27L73 73M73 27L27 73', 8.5, 'b'))); add('co14', 'دائرة', 'circle button زر', btn(O(50, 50, 25.5, 6)))
+for i, n, a in ((15, 'فوق', '50,28 74,49 26,49'), (16, 'يمين', '43,29 66,50 43,71'), (17, 'تحت', '26,51 74,51 50,72'), (18, 'يسار', '57,29 34,50 57,71')): add(f'co{i}', 'سهم '+n, 'dpad arrow direction', [key(0)[0], ('#323232', P(a))])
+dp = D('M38.5 20Q38.5 16 42 16H58Q61.5 16 61.5 20V37L50 48.5L38.5 37Z'); add('co19', 'أسهم اليد', 'dpad directional اتجاهات', [(GR, U(*[M(dp, rot=a) for a in (0, 90, 180, 270)]))])
 add('co20', 'زر PS', 'home button', btn(LOGO(22, 22, 56))); add('co21', 'لوحة اللمس', 'touchpad', [(GR, touch())]); add('co22', 'ضغط لوحة اللمس', 'touchpad press', [(GR, touch(True))])
 dirs = [('فوق', 0), ('فوق يمين', 45), ('يمين', 90), ('تحت يمين', 135), ('تحت', 180), ('تحت يسار', 225), ('يسار', 270), ('فوق يسار', 315)]
 for b, ch in ((23, 'R'), (31, 'L')):
@@ -342,6 +373,146 @@ add('mi55', 'لايك', 'like thumb اعجاب', fg(ico('thumb-up', 4, 4, 92, 92
 add('mi58', 'منصة تتويج', 'podium winner crown تاج فوز المركز الاول', fg(X(D('M34 46H66V60H96V94H4V70H34Z'), T('1', 44, 52, 12, 20)), ico('crown', 30, 4, 40, 38))); add('mi59', 'تكرار', 'repeat loop اعادة', fg(P('4,46 20,24 36,46 26,46 26,64 58,64 66,74 14,74 14,46'), P('96,54 80,76 64,54 74,54 74,36 42,36 34,26 86,26 86,54'))); add('mi60', 'دبوس', 'pin تثبيت', fg(M(U(R(28, 4, 44, 14, 6), P('36,18 64,18 66,42 34,42'), D('M22 58Q24 42 50 42Q76 42 78 58Z'), P('45,58 55,58 50,100')), .95, rot=-40)))
 add('mi61', 'دائرة زرقاء', 'blue circle ازرق', seal('#2f86ee', Path())); add('mi62', 'زائد أزرق', 'plus blue add', seal(0, S('M50 32V68M32 50H68', 7, 'b'), '#2f86ee')); add('mi63', 'ناقص برتقالي', 'minus orange', seal('#f2a030', R(30, 46, 40, 8))); add('mi64', 'ناقص بإطار برتقالي', 'minus orange', seal(0, R(33, 46, 34, 8), '#f2a030')); add('mi65', 'تعجب أحمر', 'error red خطا', seal('#d81f26', U(P('42,18 58,18 55,60 45,60'), C(50, 72, 7)))); add('mi66', 'فوق 19', 'age 19 rating عمر', seal(0, T('19', 25, 30, 50, 40, wght=800), '#d81f26')); add('mi67', 'دائرة خضراء', 'green online متصل اخضر', seal('#23ef87', Path()))
 add('mi68', 'مستطيل أبيض', 'rectangle white', fg(R(3, 18, 94, 64))); add('mi69', 'شرطة', 'dash line خط', fg(R(12, 44, 76, 12))); add('mi70', 'صح', 'check done', fg(S('M10 56L36 82L92 18', 10, 'b'))); add('mi71', 'صح بدائرة', 'check done', fg(X(C(50, 50, 40), S('M31 50L45 64L70 35', 7, 'b'))))
+# ---------- detailed art, drawn on the measured grid of each symbol ----------
+def redo(i, layers, adv=None): L[i] = (*L[i][:2], layers, adv or L[i][3])
+MARKS = lambda w=1.9: U(box(38.5, 16.5, 9.5, 9, w), S('M57 17L62.3 25.3H51.7Z', w, 'b'), S('M39 30L48 38.5M48 30L39 38.5', w, 'b'), O(57, 34, 4.8, w))
+def cup(i, dark, mid, light, hi, mark):
+    bowl = D('M31 8Q50 5.5 69 8C70 30 66 47 52.5 58V62H47.5V58C34 47 30 30 31 8Z'); stem = D('M47 60H53C53.5 72 55 80 59 85H41C45 80 46.5 72 47 60Z'); base = D('M41 83H59L61 88L65.5 93Q66 96 62 96.5H38Q34 96 34.5 93L39 88Z')
+    hs = ['M33 11.5H18.5Q14.5 11.5 15 18C16.5 36 27 50 41 53.5', 'M67 11.5H81.5Q85.5 11.5 85 18C83.5 36 73 50 59 53.5']; st = [(0, dark), (.13, mid), (.27, hi), (.38, light), (.62, mid), (.85, light), (1, dark)]
+    out = [(dark, U(*[S(h, 7, 'b') for h in hs])), (mid, U(*[S(h, 5.2, 'b') for h in hs])), (dark, U(*[S(h, 2.4, 'b') for h in hs])), (light, U(*[S(h, 1.1, 'b') for h in hs]))]
+    out += grad(bowl, st, 31, 0, 69, 0, 22) + [(dark, D('M31 8Q50 5.5 69 8Q50 10 31 8Z'))]
+    out += grad(stem, st, 43, 0, 57, 0, 12) + grad(base, st, 35, 0, 65, 0, 18) + [(dark, U(R(46.3, 58.5, 7.4, 1.6), S('M41 84.5Q50 86 59 84.5', 1.2, 'b'), S('M39 88.5Q50 90.5 61 88.5', 1.2, 'b'))), (mark, MARKS())]
+    redo(i, out)
+cup('mi1', '#050607', '#17191c', '#3a3f45', '#8d959e', '#4c5259'); cup('mi2', '#6b2f24', '#b5604c', '#d98a76', '#ffd2c4', '#7a3a2d')
+cup('mi3', '#3a3d41', '#7b8086', '#a9aeb4', '#f1f3f5', '#4a4e53'); cup('mi4', '#6e4511', '#c08a33', '#dca850', '#fff0bd', '#7d5317')
+mir = lambda p: M(p, sx=-1, sy=1)
+wing = D('M27 18C18 30 19 46 35 53C44 57 49 64 50 74V56C38 49 27 38 27 18Z'); low = D('M22 51C34 54 40 62 39 72C38 80 35 84 32 91L30.5 95Q31 97.5 36 97.5H50.3V68C47 58 40 53 22 51Z'); crease = S('M27 52.5C38 57 43.5 64 42 76Q41 82 45 87', 1.7)
+orb = C(50, 26, 20.5)
+redo('mi5', [('#7be9f7', C(50, 26, 22.5))] + grad(wing, ['#8fd3dc', '#e8ffff', '#bfeef2', '#f4ffff'], 0, 18, 0, 72, 12) + grad(mir(wing), ['#6fb9c6', '#bdeff4', '#8fd0da', '#e8ffff'], 0, 18, 0, 72, 12)
+     + grad(low, ['#8a8d90', '#f2f3f4', '#b9bcbf', '#ffffff', '#8d9093'], 24, 0, 50, 0, 14) + grad(mir(low), ['#6f7275', '#c9cccf', '#8b8e91', '#e3e5e7', '#56595c'], 50, 0, 76, 0, 14)
+     + grad(D('M43 50Q50 60 57 50Q51.5 64 51.5 84H48.5Q48.5 64 43 50Z'), ['#e6ffff', '#8fe6ee', '#d8f4f6'], 0, 50, 0, 84, 10) + [('#101214', U(crease, mir(crease)))] + grad(orb, ['#39a9f0', '#1f46d8', '#2536c4', '#7f9af0', '#d5e6ff'], 44, 5, 56, 47, 20) + [('#8fd4ff', I(orb, EL(41, 14, 8, 6))), (W, MARKS(1.8))])
+VR = U(X(D('M18 45Q30 42 42 44C54 46 62 52 62 58C62 66 52 73 34 74Q26 74 22 72C18 68 14 60 14.5 52L16 50L15.5 47Z'), C(41.5, 50, 3), EL(36, 70, 2.9, 2.5), S('M19 67.5L22 71.5', 2)), D('M31 37Q36 27 45 26C60 26 76 38 82 49L84 49C86 53 84 57 82 59L80 54C72 42 56 38 44 39L31 38Z'))
+OLD = U(X(D('M33 21L87 47L84 51C70 45 56 40 50 41Q45 41 43 43C50 47 58 44 63 50C67 57 65 66 60 70C54 76 47 80 43 79C32 75 18 68 14 62C12 55 13 42 14 38L26 35L30 37Q33 35 31.5 32L30 28Z'), D('M17 42V58Q18 64 24 67L41 75Q46 76 56 69Q62 64 61 56Q59 50 54 51C46 54 42 54 34 51Z')), S('M28 56.5L33.5 60', 5.2))
+redo('mi31', [('#0f4fc4', R(0, 0, 100, 100)), (W, VR)]); redo('mi32', fg(VR)); redo('mi33', fg(OLD)); redo('mi34', fg(stretch(VR, 15, 46, 46, 31), stretch(OLD, 46, 8, 48, 37)))
+def gta2(col):
+    t = U(X(R(5, 39, 21.5, 40, 2.5), R(13.7, 47, 2.6, 15, .6), R(4, 70, 13, 1.6)), X(U(R(30.5, 37.5, 9, 8, 1), R(28, 41, 23, 6.5, .6), R(30.5, 41, 20.7, 29, 2)), R(40, 47, 12, 1.8), R(40, 47, 2.6, 15)), X(R(53, 39, 21.3, 31, 3), R(52, 48, 12, 1.8), R(62.4, 58.5, 2.6, 4)))
+    pl = U(R(77.6, 19, 7.8, 26), R(68.8, 28.1, 26, 7.8)); return [(K, U(fat(t, 8), R(20, 43, 58, 31), fat(pl, 8.5))), (W, t), (col, pl)]
+redo('so21', gta2('#97999c')); redo('so22', gta2('#fcb017')); redo('so23', place(gta2('#fcb017'), 0, 15, 84, 73) + [(None, lock(68, 52, 23))])
+full = lambda c: (c, R(0, 0, 100, 100))
+redo('so1', [full('#5865f2'), (W, stretch(D(SVG['discord']), 14, 23, 72, 54))]); redo('so2', [full(W), ('#ff0000', stretch(X(U(D(SVG['youtube']), P('8,8 17,8 17,16 8,16')), R(0, 0, 0.01, .01)), 8, 20, 84, 59)), (W, P('41.5,38 64,49.5 41.5,61'))])
+redo('so3', [full('#1da1f2'), (W, stretch(D(SVG['twitter']), 17, 23, 66, 54))]); redo('so4', [full('#8a46ea'), ('#1f1f23', P('26,10 84,10 84,47 60,71 48,71 33,90 33,74 16,74 16,22')), (W, X(P('33,16 77,16 77,46 66,58 56,58 46,68 46,58 33,58'), R(48.5, 26, 5.5, 17), R(63, 26, 5.5, 17)))])
+redo('so5', [full('#000000'), ('#1ed760', ico('spotify', 15, 15, 70, 70))]); redo('so6', grad(R(0, 0, 100, 100), ['#fb6076', '#fa233b'], 0, 0, 0, 100, 24) + [(W, NOTE)]); redo('so16', fg(X(R(0, 0, 100, 100, 22), stretch(NOTE, 19.5, 15, 55, 68))))
+EAC = X(C(50, 50, 37), stretch(D(SVG['ea']), 25, 36, 52, 25)); redo('so7', [('#ff4747', EAC)]); redo('so17', fg(EAC)); redo('so8', [('#ff4747', stretch(EAC, 10, 11, 58, 58)), (None, lock(66, 50, 23))])
+UBX = P('15,26 85,26 67.5,73 15,73'); UPL = U(S('M29 34V55Q29 62 37.5 62Q46.2 62 46.2 55V34', 7.6, 'b'), R(61, 41, 7, 17), R(55.5, 46, 17.5, 7))
+redo('so9', [('#0a70f0', UBX), (W, UPL)]); redo('so19', [(W, UBX), (K, UPL)]); lk = lock(66, 50, 23); hl = fat(lockp(66, 50, 23), 3); redo('so10', [('#0a70f0', X(M(UBX, 1, -6, -6), hl)), (W, X(M(UPL, 1, -6, -6), hl)), (None, lk)])
+redo('so18', [full(W), ('#1c1c1c', X(U(C(46.5, 57, 23.5), P('58,20 71,17.5 71,80 58,80')), C(47, 57, 11.5)))]); redo('so20', fg(X(R(18, 18, 64, 64, 4), D('M31 17V54C31 72 40 79 55 79C70 79 80 72 80 52V17H66.5V52C66.5 64 62 68 56 68C49 68 44.5 64 44.5 52V17Z'))))
+# logos, on a 175 wide canvas
+def lg(i, layers): redo(i, layers, 175)
+for i in range(1, 18): L[f'lo{i}'] = (*L[f'lo{i}'][:3], 175)
+w2 = lambda n, *b: stretch(D(SVG[n]), *b); tx = lambda t, x, y, w, h, wg=700: stretch(T(t, 0, 0, 50, 50, wght=wg), x, y, w, h)
+lg('lo1', [(K, R(40, 24.5, 94, 50, 6)), (W, tx('PC', 68, 40, 38, 24))]); lg('lo3', [(K, R(6, 23, 162, 52, 5)), (W, w2('playstationvita', 24.5, 39.5, 126, 18))]); lg('lo4', [(K, R(6, 23, 162, 52, 5)), (W, w2('playstation3', 32.5, 38.5, 107, 21))]); lg('lo5', [(K, R(6, 23, 162, 52, 5)), (W, w2('playstation4', 33, 38.5, 106, 21))])
+lg('lo6', [(GR, R(65, 29, 45, 33, 5)), (DK, tx('Fn', 72, 34.5, 32, 22))]); lg('lo12', [(GR, R(17, 33, 141, 31, 5)), (DK, tx('PROFILE', 28, 37.5, 120, 23))]); lg('lo7', fg(stretch(ps_only(8, 108), 14, 33, 90, 29.5), S('M114.5 62.5V35.5L158 60V33', 5, 'b')))
+lg('lo13', fg(S('M9 52V28', 6), O(23, 28.5, 14, 6), S('M63 19.5Q60 14.5 53 14.5C46 14.5 42.5 19 42.5 23.5C42.5 33 64.5 31 64.5 42C64.5 48 60 52.5 53 52.5C46 52.5 42 49 41 45', 6), O(88, 42.5, 10.2, 5.6), S('M104 52V43Q104 32.5 114.5 32.5Q125 32.5 125 43V52', 5.6), S('M132 43H151.5Q151 32.5 142 32.5Q131.5 32.5 131.5 43Q131.5 52.8 142 52.8Q147 52.8 150 50', 5.4)))
+dia = P('33,16 63.5,47 33,78 2.5,47'); lg('lo14', [('#f2f2f2', P('33,14.5 65,47 33,79.5 1,47'))] + grad(dia, ['#8c8c8c', '#bdbdbd', '#f0f0f0', '#b5b5b5', '#dcdcdc', '#8f8f8f'], 3, 0, 63, 0, 20) + grad(P('33,26 22.5,36.5 33,47 43.5,57.5 33,68 33,47'), ['#6f6f6f', '#c9c9c9', '#777777'], 22, 0, 44, 0, 12) + fg(tx('Sony', 76, 27, 33, 15, 500), tx('Interactive', 76, 42, 71, 12, 500), tx('Entertainment', 76, 57.5, 97, 12, 500)))
+pl2 = R(7, 23, 162, 51, 5); lg('lo15', [(K, pl2), (W, I(pl2, P('0,0 97,0 93,23 82,74 0,74'))), (K, w2('playstation5', 24, 40, 51, 14)), (W, w2('playstation4', 100, 40, 54, 14))]); lg('lo16', [(W, R(19.5, 27, 133.5, 41.5, 5)), (K, w2('playstation5', 36, 36, 98, 24))])
+# playstation
+cx_ = U(M(U(R(38.3, 17, 23.4, 66, 2), R(17, 38.3, 66, 23.4, 2)), rot=-8, x=3, y=-3)); ext = U(*[M(cx_, x=-.7*k, y=.8*k) for k in range(1, 8)])
+pm = U(S('M50.3 20.5L57 31H43.5Z', 2.6, 'b'), M(box(24.5, 43.5, 13, 13, 2.6), rot=-8), O(74.5, 43.5, 6.6, 2.6), S('M50 63.5L62 73.5M61.5 62L51 75', 2.8, 'b'))
+gold2 = [('#b27a17', ext)] + grad(cx_, ['#ffe640', '#ffd42a', '#ffbf00'], 30, 20, 78, 75, 14) + [('#c48c17', pm)]
+redo('ps3', gold2); redo('ps4', place(gold2, 13, 12, 69, 69) + fg(X(O(77, 64, 14, 2.6), R(74, 74, 6, 8)), S('M77 79V58', 3, 'b'), P('77,54.5 81.3,62.5 72.7,62.5'))); redo('ps5', place(gold2, 13, 12, 69, 69) + [(None, lock(66, 50, 23))]); redo('ps12', fg(X(U(cx_, ext), pm)))
+NW = D('M30 22Q31 20 34 20C50 20 70 33 81 49Q82 50.5 81 52C70 67 52 78 34 78Q31 78 30 76Q25 64 25 49Q25 34 30 22Z'); now2 = grad(NW, ['#16b8f4', '#0a98de', '#0074c4'], 30, 25, 62, 75, 14) + [(W, LOGO(33, 34, 34))]
+redo('ps6', now2); redo('ps7', place(now2, 30.5, 20, 73, 64) + [(None, lock(66, 50, 23))]); redo('ps15', fg(X(NW, LOGO(33, 34, 34)))); BG = P('27,33 72,33 74,73.5 64,80.5 24,74'); HN = U(S('M40 33.5Q41 19.5 47 19.5Q53 20 54 33.5', 1.8, 'b'), S('M45 33.5Q46 20 52 19.5Q58 20 59 33.5', 1.8, 'b')); LB = LOGO(29, 39, 32)
+redo('ps8', [('#ef8359', HN)] + grad(BG, ['#00b9f2', '#0a9be0', '#0a78cc'], 30, 33, 66, 80, 14) + [(W, LB)]); redo('ps16', fg(HN, X(BG, LB))); redo('ps9', grad(C(50, 50, 36), ['#78bdf0', '#5a9fe0', '#3f74c4'], 28, 20, 72, 80, 18) + [(W, LOGO(28, 27.5, 45))]); redo('ps17', [(W, C(50, 50, 36)), (K, LOGO(23, 23, 54))])
+ring = X(C(54, 48, 36), C(52.2, 50.6, 31.4), P('54,48 0,2 0,65')); sp = D('M21.5 21Q23 34 37 36Q23 38 21.5 51Q20 38 6.5 36Q20 34 21.5 21Z'); quad = [('#b48ae8', R(0, 0, 21.5, 36)), ('#86dccf', R(21.5, 0, 30, 36)), ('#e2708e', R(21.5, 36, 30, 30)), ('#6c7af4', R(0, 36, 21.5, 30))]
+lgp = stretch(D(SVG['playstation']), 33.5, 33, 42, 32); sw2 = conic(ring, 54, 48, ['#6fc0ae', '#79bfe2', '#4f80f2', '#8a62f5', '#c765ea', '#e78fb0', '#f3c6d2', '#ffffff', '#ffffff'], 215, 525, 44) + [(c, I(sp, q)) for c, q in quad]
+redo('ps1', sw2 + [(None, lgp)]); redo('ps2', sw2 + [('#0a49d8', lgp)]); redo('ps10', fg(ring, sp, lgp))
+CD = D('M5 57Q5 55 8 54L15 51Q12 44 14 39Q17 33 25 32C27 20 36 12 47 12C57 12 65 18 68 27C78 27 88 35 88 46C88 56 80 61 70 61H7Q5 61 5 59Z'); gs = place(gold2, 55, 45, 96, 86); redo('ps13', [(None, X(CD, stretch(PAD, 32, 30, 33, 21.5), fat(U(*[p for _, p in gs]), 5)))] + gs)
+pd = stretch(PAD, 63, 63, 26, 17); redo('ps14', fg(D('M50 25C59 25 67 32 67 41C67 50 61 52 59 62H42C40 52 33 50 33 41C33 32 41 25 50 25Z'), R(42.5, 64.5, 16, 2.6, 1), R(44, 69, 13, 2.6, 1), pd, S('M51 10V18.5M28 17L33.5 23.5M76 17L70 23.5M19 42.5H28', 2.8)))
+# new
+redo('ne4', [(GR, U(X(R(15, 12, 77, 44, 6), D('M43 58V42Q43 28 53 28Q64 28 64 42V52L78 58Z')), D('M50 41Q50 36 53.5 36Q57 36 57 41V56L70 60Q75 62 75 68V80Q73 89 66 89H56L41 74Q38 69 43 67L50 69Z')))])
+LF = D('M56 15H88V48Q87 71 62 72H31L24 67V48Q25 17 56 15Z'); SM = S('M29 70L22.5 80', 7); redo('ne5', [('#62c67a', X(U(LF, SM), P('59,22 43,49 52.5,49 52.5,66 70,37 60.5,37')))])
+redo('ne6', fg(X(U(LF, SM), D('M56 20.5H82.5V47Q82 66 61 66.5H34L29.5 63V48Q30 22 56 20.5Z')), P('58,29 47,47 54,47 54,57 65.5,40 58,40'))); redo('ne9', fg(X(D('M1 75L11 68Q9 58 14 51Q19 45 26 43C29 29 38 20 50 20C62 20 71 27 75 37C88 38 96 47 96 57C96 69 88 77 78 77H2Q0 77 1 75Z'), stretch(PAD, 32, 42, 42, 27)))); redo('ne10', fg(S('M77 20.5L32 41.5H77', 6), P('32,41 60,28 52,41'), S('M20 57H65L20 77', 6), P('65,57 37,57 37,70')))
+# controller
+def stick2(ch=None, arrow=None):
+    l = [(GR, D('M32 66H69.5V71C69 82 60 88 51 88C41 88 33 82 32 71Z')), ('#9a9d9c', EL(49.5, 50.5, 36.5, 23.5)), (GR, EL(49.5, 43, 35.5, 23.5))]
+    if ch: l.append((DK, stretch(T(ch, 0, 0, 50, 50), 44 if ch == 'L' else 42.5, 27, 18 if ch == 'L' else 23, 30)))
+    if arrow is None: return l
+    l = place(l, 21.5, 30.5, 78, 85.5); x, y = {0: (50, 18.5), 45: (73, 36), 90: (79, 49), 135: (72, 70), 180: (50, 82.5), 225: (28, 70), 270: (20.5, 49), 315: (27, 36)}[arrow]
+    ar = M(P('50,40.5 58,49 53.4,49 53.4,59.5 46.6,59.5 46.6,49 42,49'), .95, rot=arrow, x=x-50, y=y-50); h = fat(ar, 4.4); return [(c, X(p, h)) for c, p in l] + [(GR, ar)]
+redo('co1', stick2('L')); redo('co5', stick2('R')); redo('co39', stick2())
+for b, ch in ((23, 'R'), (31, 'L')):
+    for i, (n, a) in enumerate(dirs): redo(f'co{b+i}', stick2(ch, a))
+redo('co21', [(GR, U(X(R(20, 22, 63, 36, 5), D('M43 60V44Q43 36 51.5 36Q60 36 60 44V53L76 59V60Z')), D('M49 45Q49 42 52 42Q54.5 42 54.5 45V58L66 61Q70 63 70 67V76Q69 82 64 82H53L40.5 68Q39 64 43 63L49 65Z')))])
+redo('co22', [(GR, U(X(R(17, 22, 64, 36, 5), D('M57 60L55 48Q55 38 63 38Q70 38 72 46L74 53H83V62Z'), S('M47.5 38L52.5 40.5M58.5 29.5L60 34M71.5 31L69.5 35.5', 5)), D('M60 46Q60 43 63 43Q65.5 43 66 46L69.5 57L82 58Q86 59 87 66L88.5 74Q87 80 82 80L74.5 82L57.5 71Q56 66 61 66L66 67Z')))])
+# misc
+redo('mi55', fg(D('M49 26Q49 20.5 54.5 20.5Q60 20.5 60 27Q60 34 58 40H75Q82 40.5 82 46.5Q82 50 80 52Q80.5 56 78 59.5Q79 64 76 68Q77.5 77 70 78H42Q35 77 29.5 74.5Q28 76 25 76H18Q13 76 13 70V52Q13 46.5 19 46.5H30Q45 45 49 26Z')))
+redo('mi60', fg(D('M11 38C11 24 22 11 34 11C41 12 42 18 40 23.5L49.5 32C56 28 63 27 67 29C74 33 73 43 69 50C62 64 47 73 37 72.5C27 72 26 64 28 57Q29.5 53 32 50L22.5 41Q12 42 11 38Z'), D('M69 57L90 90L56.5 70Q65 65 69 57Z')))
+ear = D('M31 39Q23 42 23 50Q23 58 32 58.5Q35 58 35 55V39Z'); redo('mi52', fg(S('M31.5 48V41Q32 24 49.5 23.7Q67.3 24 67.3 41V54', 6.6, 'b'), ear, M(ear, sx=-1, sy=1, x=-1), S('M68 55L52 73.5', 6, 'b'), C(49, 72.5, 5.5)))
+redo('mi58', [(None, U(P('13,50 38,50 38,40 63,40 63,60 87,60 87,80 13,80'), D('M34 18Q39 23 43.5 24Q49 21 50 17Q52 22 57 24Q62 22 66 18L64 36Q50 32 36 36Z'), C(34, 16.5, 3), C(50, 16, 3), C(66, 16.5, 3))), (K, tx('1', 47.5, 43, 5, 14, 400))])
+SHD = D('M50 10Q65 22 82 23Q86 23 86 27C86 58 74 78 50 88C26 78 14 58 14 27Q14 23 18 23Q35 22 50 10Z'); redo('mi50', fg(X(SHD, R(29, 29, 42, 42, 8)), S('M36 42Q37 48 42 48Q47 48 49.5 42Q52 48 57 48Q61 48 63.5 42Q66 48 71 48.5', 2.2), R(38, 56, 8.5, 8.5, 2), R(54, 56, 8.5, 8.5, 2), spark(88.5, 10.5, 7.5), spark(13.5, 79, 7.5)))
+fr = R(31, 31, 38, 38, 7); redo('mi46', fg(X(D('M4.5 28Q3 20 10 17.5L29 10Q36.5 8.5 40 14L47 30.5H53L60 14Q63.5 8.5 71 10L90 17.5Q97 20 94.5 28L87 49Q84 55 78 54L69 51.5V60Q69 69 61 69H39Q31 69 31 60V51.5L22 54Q15 55 13 49Z'), *[C(x, y, 3.3) for x, y in ((17, 31), (33.5, 25), (66, 25), (82, 31), (41, 46), (58.5, 46))], S('M22.5 39.5Q25 42.5 31 41.5M77.5 39.5Q75 42.5 69 41.5', 4), S('M43 56.5Q50 63 57 56.5', 5)), X(EL(50, 64, 37.5, 10.5), EL(50, 64, 32, 6), X(fat(fr, 1.6), R(0, 69.7, 100, 9)))))
+redo('mi37', fg(D('M66.5 24Q70 21 74 22.5Q77 25 76.5 30L68 66.5Q75 66 84 61Q87 63 86 66L68 75.5Q60 77 60 68L67 38Q67 35 64 36L29 78Q23 84 16 80Q11 73 17 66Z')))
+redo('mi51', fg(R(14, 24, 49, 7.5), R(14, 35.5, 36.5, 7.5), P('14,46 50,46 57.5,53.5 14,53.5'), S('M52 37H60L83 60Q86 64 83 67L79.5 70Q76 71 74 69L52 46Z', 3))); redo('mi59', fg(P('24,30 36.5,43 28.5,43 28.5,61 63,61 72,71 20,71 20,43 11.5,43'), P('27,29 80,29 80,57 88.5,57 75.5,70 63,57 70,57 70,39 36.5,39')))
+redo('mi26', [(None, U(D('M33 24Q45 23 55 25.5V50L57 57Q50 61 49 73L39 75H35Z'), stretch(PAD, 53, 61.5, 20, 14))), (K, D('M36 28Q42 25 42.5 30L38.5 75H35.5Z'))])
+BL = U(C(50, 18.8, 2.9), D('M50 20C62 21 68.5 29 68.5 40C68.5 54 70 57 75 61Q78 67 73 68.5H27Q22 67 25 61C30 57 31.5 54 31.5 40C31.5 29 38 21 50 20ZM40 71H60Q58 79 50 79Q42 79 40 71Z')); redo('mi44', fg(BL)); redo('mi45', fg(X(BL, S('M22 16L82 76', 9, 'b')), M(S('M20 18L80 78', 5.5, 'b'))))
+redo('mi36', [(GR, C(50, 50, 30)), ('#62655f', U(*[arc(50, 50, 19.5, a, a+92, 4, 'b') for a in (-76, 44, 164)], C(50, 50, 6.5)))]); redo('mi40', L['mi40'][2][:2] + [(K, U(R(45.5, 38, 9, 25), R(45.5, 68, 9, 8)))]); redo('mi39', fg(X(C(50, 50, 42), S('M50 18V56L30 45', 7.5, 'b')))); redo('mi16', fg(X(HEART, M(HEART, .83, 0, -1.5))))
+ST2 = fat(star(50, 54, 40, .46), 6); redo('mi15', [(None, ST2), ('#69767d', star(50, 54, 39, .46))])
+hs2 = X(stretch(HEART, 21, 20, 60, 61), fat(stretch(NW, 61, 58, 27, 30), 3)); redo('mi20', [(None, hs2)] + place(now2, 61, 58, 89, 88))
+# system
+redo('sy2', fg(X(U(C(50, 50, 31), *[M(P('41,10 59,10 61.5,24 38.5,24'), rot=45*i) for i in range(8)]), C(50, 50, 16))))
+redo('sy3', fg(X(R(22, 45, 36, 20, 2), R(34, 52.5, 13, 5), R(38, 48.5, 5, 13)), X(D('M21 68H57L56 79Q55 81 52 81H25Q22 81 21 79Z'), C(31, 74.5, 3), C(48, 74.5, 3)), *[arc(62, 41, 17, a, a+66, 11.5, 'b') for a in (-168, -78, 12)], T('?', 57, 40, 11, 24, wght=600))); redo('sy4', fg(X(stretch(SHD, 21, 15, 58, 68), fat(person(61, 55, 27, 28), 3), S('M37 43L45 52L58 33', 5, 'b')), person(61, 55, 27, 28)))
+redo('sy6', fg(arc(50, 46, 30.5, 112, 428, 3.6, 'b'), arc(50, 46, 16, 112, 428, 3.6, 'b'), X(R(45, 44, 11, 32, 1), R(0, 0, 1, 1)), P('46,76 55,76 53,80 56,85 45,85 48,80')))
+redo('sy8', fg(O(50, 50, 33, 2.6), R(43, 45, 29, 14, 1), P('27,45 33,45 37,48.5 44,48.5 44,55.5 37,55.5 33,59 27,59'), X(P('45,46 49,34.5 66,34.5 72,43 72,46'), P('49,43 51.5,37.5 64.5,37.5 68,43'))))
+silver = ['#a4a4a4', '#8f8f8f', '#c4c4c4', '#f7f7f7', '#c4c4c4', '#8f8f8f', '#a4a4a4', '#f2f2f2', '#a4a4a4']; cd2 = conic(C(50, 50, 27), 50, 50, silver, -20, 340, 72) + [('#7e8696', C(50, 50, 9.5)), ('#c9d2e4', C(50, 50, 7.5)), ('#3a4f80', C(50, 50, 4))]; redo('sy15', cd2); redo('sy16', place(cd2, 28.5, 27.5, 73, 72) + [(None, lock(68, 63, 12.5))]); redo('sy18', fg(X(C(50.3, 50, 21.5), C(50.3, 50, 4)), lock(68, 63, 12.5)))
+redo('sy30', fg(O(48, 51, 31, 6), C(48, 32, 4.6), S('M22 41L42 46H54L74 41', 6, 'b'), P('41,43.5 55,43.5 55,60 41,60'), S('M44 57L33 76M52 57L63 76', 6.5, 'b')))
+K4 = lambda: X(R(10, 43.5, 51, 34, 1.5), *[R(16.5+10.5*i, y, 6, 6, 1) for i in range(4) for y in (49, 58.5)], R(21, 67.5, 29, 5, 1)); MS = lambda: U(X(R(63.5, 37, 15.5, 25, 7), R(70.7, 40, 1.4, 6)), S('M71 38Q71 34 68 33.5Q65.5 33 66 29', 2.4, 'b'))
+redo('sy34', fg(K4(), MS())); kb = place([(None, U(K4(), MS()))], 7, 16, 77, 58)[0][1]; pd2 = stretch(PAD, 28, 45, 60, 40); redo('sy35', fg(X(kb, fat(pd2, 3)), pd2))
+NJ = U(X(D('M47 17C63 17 78 34 78 55Q77 67 71 70L69 81H26L22 71Q15 67 15 57C15 35 31 17 47 17Z'), D('M22 45Q21 43 25 43Q47 46 69 43Q73 43 72 45L73 61Q73 64 69 64H26Q21 64 21.5 61Z')), C(34, 53.5, 3.5), C(57, 53.5, 3.5)); redo('sy37', fg(NJ))
+nf = stretch(NJ, 36, 36, 28, 28); redo('sy38', fg(X(D('M7 25Q24 13 48 25T93 28V71Q74 86 48 74T7 71Z'), nf)))
+VE = [(W, C(50, 50, 33)), ('#1b7fe0', O(50, 50, 28, 2.3)), ('#1b7fe0', S('M33 50L46 62L68 39', 8, 'b'))]; redo('sy40', VE); redo('sy39', VE)
+def two(a, b, s): f = face(*a, s); return U(X(face(*b, s), fat(R(*a, s, s, 7), 2.6)), f)
+redo('sy42', fg(two((20, 37), (41, 16), 42))); redo('sy43', fg(box(6, 6, 88, 88, 5, 13), two((21, 37), (42, 16), 41))); redo('sy44', fg(X(face(14, 20, 41), fat(R(44, 43, 42, 42, 7), 2.6)), X(R(44, 43, 42, 42, 7), S('M52 55Q53 61 58 61Q63 61 65.5 55Q68 61 73 61Q77 61 79.5 55Q82 61 87 61', 2.2), C(57, 74, 4), C(74, 74, 4)), spark(89, 10, 8), spark(13.5, 79, 8)))
+fp = person(28, 26, 45, 49); ha = fat(fp, 5); GP = U(X(person(10, 37, 34, 38), ha), X(person(56, 37, 34, 38), ha), fp); redo('sy47', fg(GP)); redo('sy48', fg(X(M(GP, 1, 0, 0), fat(lockp(63, 59, 23, True), 4)), lock(63, 59, 23)))
+redo('sy58', fg(X(R(14, 31, 72, 40, 1), R(31.5, 35, 36, 31.5), *[EL(x, y, 5, 3.8) for x in (22, 78) for y in (39.5, 51, 62.5)]))); redo('sy57', fg(X(U(R(13, 28, 19, 47), R(68, 28, 19, 47), R(30, 33.5, 40, 4.3), R(30, 64, 40, 4.3)), *[EL(x, y, 5, 3.6) for x in (22.5, 77.5) for y in (28.5, 39.5, 51, 63, 74.5)])))
+bs = star(50, 50, 36, .86, 24); redo('sy61', fg(bs))
+for i, t in enumerate('NEO NOU NEU NY MOI ÚJ'.split()): w = {2: 27, 3: 49}[len(t)]; redo(f'sy{62+i}', [(W, bs), (K, tx(t, 50-w/2, 40 if t != 'ÚJ' else 34, w, 22 if t != 'ÚJ' else 28, 800))])
+redo('sy68', [(W, bs), (K, stretch(T('ใหม่', 0, 0, 50, 50, 'NotoSansThai', 300), 27, 37, 43, 26))]); redo('sy69', [(W, bs), (K, stretch(T('جديد', 0, 0, 50, 50, 'NotoSansArabic', 400), 27, 45, 46, 22))])
+redo('mi66', [('#d81f26', C(50, 50, 29)), (W, C(50, 50, 24)), (K, tx('19', 30, 37, 41, 26, 700))])
+DS = D('M39 18L29 19.5Q22 22 18 27Q8 45 7 68Q16 78 29.5 79L34 72.5Q28 71 22 65Q34 73 50 73Q66 73 78 65Q72 71 66 72.5L70.5 79Q84 78 93 68Q92 45 82 27Q78 22 71 19.5L61 18V19.5Q71 21.5 78 27.5Q66 21 50 21Q34 21 21.5 27.5Q29 21.5 39 19.5Z')
+redo('so11', fg(X(DS, EL(36.5, 53, 7.6, 8), EL(63.5, 53, 7.6, 8))))
+redo('sy5', fg(O(49.5, 50, 29.5, 6), R(20, 47, 59, 6), X(EL(49.5, 50, 17, 32), EL(49.5, 50, 10.8, 30)), S('M27 32Q49.5 42 72 32', 6, 'b'), S('M27 68Q49.5 58 72 68', 6, 'b')))
+redo('sy7', fg(C(36, 45.5, 5.2), X(P('36,54 48,76.5 24,76.5'), EL(36, 76.5, 6, 4.5)), *[arc(36, 45.5, r, a-h, a+h, 5, 'b') for r, h in ((12.5, 33), (22.5, 36)) for a in (0, 180)], U(S('M36.5 29V19.5H57', 5, 'b'), S('M65 19.5H83.5V29', 5, 'b'), S('M83.5 36V47.5H65', 5, 'b'))))
+rg = X(C(62, 40, 22.5), C(62, 40, 12.3)); redo('sy3', fg(X(R(22, 43.5, 35.5, 17, 1), R(33, 50, 13, 4.5), R(37, 45.5, 5, 13.5)), X(D('M21 64H57V76L54.5 80Q53 81 51 81H26L21 76.5Z'), EL(32, 72, 4, 3.6), EL(47.5, 72, 4, 3.6)), I(rg, R(38, 16, 19, 19)), I(rg, R(66, 16, 22, 19)), I(rg, R(66, 44, 22, 22)), stretch(T('?', 0, 0, 50, 50, wght=400), 57, 31, 9.8, 23)))
+tick = lambda *q: U(*[R(x-2.1, y-2.1, 4.2, 4.2, 1) for x, y in q]); ND = P('54,51.5 51.5,46 28,60.5 29.5,63.5')
+redo('sy22', fg(C(50.5, 25, 5), S('M51 25C68 27 76 42 73.5 57', 3.6, 'b'), P('68.5,54.5 78.5,61 68.5,66'), ND, tick((39, 28.5), (30, 37), (27, 49), (39, 70), (50.5, 73.5), (62.5, 70))))
+redo('sy23', fg(C(50.5, 25, 5), S('M50 25C34 27 25 42 27.5 57', 3.6, 'b'), ND, tick((62, 28.5), (71, 37), (74, 49), (71, 61), (62.5, 70), (50.5, 73.5), (39, 70))))
+pt = lambda w: U(S('M22 70V29H77V52L72 54L60 44L52.5 51.5L40 39L22 55', 4, 'b'), S('M20 68H59', 4, 'b'), P('64,57 74,57 64,66.5')); redo('sy59', fg(pt(0))); redo('sy60', fg(pt(0)))
+sh = R(16, 21, 63, 60, 3); redo('sy20', fg(X(sh, R(21, 26, 53, 22), R(21, 51, 53, 21), R(22, 76, 51, 6)), *[R(x, y, 4, 15) for x in (27, 36, 45, 55, 64) for y in (34, 58)]))
+EY = X(D('M6 50Q26 24 50 24Q74 24 94 50Q74 76 50 76Q26 76 6 50Z'), O(50, 50, 16, 7.5)); redo('mi38', fg(X(EY, S('M8 15L92 83', 16, 'b')), S('M11.5 19L89 80', 5, 'b')))
+redo('mi54', fg(X(C(31, 51, 19), P('35,50 60,30 60,71')), S('M53 34Q69 51 53 67.5', 4.2, 'b'), S('M61.5 27Q80 51 61.5 74', 4.2, 'b'), S('M70 19.5Q91 51 70 81.5', 4.2, 'b')))
+def dial(c, small, *dots): # measured centres
+    seg = X(O(*c, 20.5, 10.5), *[M(R(47.2, 20, 5.6, 25), rot=45*i+22.5, x=c[0]-50, y=c[1]-50) for i in range(8)]); return fg(X(seg, C(*small, 8.5)), O(*small, 9, 3.2), *[C(*d, 4) for d in dots])
+for i, a in {11: ((52, 50), (17, 50), (70, 14)), 12: ((52, 50), (17, 50), (55, 14), (69, 14)), 24: ((39, 50.5), (74, 50.5), (74, 13.5)), 25: ((52, 52), (52, 18), (79, 13)), 26: ((51, 34), (51, 68), (83, 11)), 27: ((39, 50.5), (74, 50.5), (70, 13.5), (84, 13.5)), 28: ((52, 52), (52, 18), (78, 13.5), (78, 27)), 29: ((51, 34), (51, 68), (83, 11), (83, 24.5))}.items(): redo(f'sy{i}', dial(*a))
+redo('sy55', fg(R(15, 26, 70, 48, 6), S('M43 18L51.5 27L60 18', 3.6, 'b'), P('23,73 33,73 27,83'), P('67,73 77,73 73,83'))); redo('sy45', fg(O(44, 54, 29, 5.5), C(35.5, 45, 5), C(52.5, 45, 5), D('M32 59H56Q54 71 44 71Q34 71 32 59Z'), S('M78 17V35M69 26H87', 2.6, 'b')))
+gs2 = stretch(PAD, 6, 65, 28, 19); redo('sy19', fg(X(stretch(squares(1), 23, 23, 54, 54), fat(gs2, 3)), gs2)); redo('sy31', fg(stretch(PAD, 12, 14, 58.5, 38), stretch(T('?', 0, 0, 50, 50, wght=500), 73.5, 43, 14, 30)))
+ub2 = U(C(48, 78, 4), S('M48 78H86M56 78L64 71H71M62 78L70 85H77', 2.4, 'b'), P('84,74 93,78 84,82'), C(72, 71, 2.8), R(75, 82.5, 5, 5)); redo('sy14', fg(X(stretch(cyl(), 31, 28, 39, 46), fat(ub2, 3)), ub2))
+redo('co9', [(GR, R(13, 21, 74, 57, 11)), (DK, S('M50.5 32.5V63.5M25.5 45L38 64.5M75.5 45L63 64.5', 6, 'b'))]); redo('co10', [(GR, R(13, 21, 74, 57, 11)), (DK, U(*[R(29, y, 43, 6) for y in (36, 48.3, 60.8)]))])
+redo('co19', [(GR, X(L['co19'][2][0][1], S('M30 30L70 70M70 30L30 70', 4, 'b')))]); redo('co20', [(GR, C(50, 50, 36.5)), ('#323232', LOGO(22.5, 23, 55))])
+# batteries, pills, stars, hearts, sound
+for n in range(4): redo(f'mi{27+n}', fg(box(14, 23, 77, 47, 3.6), R(7, 38, 8, 17), *[R(x, 34, 14, 25) for x in (65.5, 45.5, 27)[:n]]))
+pil = lambda y: box(38, y, 27, 15, 2.8, 6.5)
+for n in range(4): redo(f'mi{21+n}', [(None, U(*[pil(y) for y in (19, 42, 66)]))] + ([('#a3a5a4', U(*[R(41.5, y+3.5, 20, 8, 3.5) for y in (66, 42, 19)[:n]]))] if n else []))
+SF = fat(star(50, 54, 38, .47), 6); SO = X(SF, star(50, 54, 38, .47)); redo('mi11', fg(SO)); redo('mi12', fg(SO, I(SF, R(0, 0, 50, 100)))); redo('mi13', fg(SF)); redo('mi14', fg(SF)); redo('mi15', [(None, SF), ('#69767d', star(50, 54, 38, .47))])
+redo('mi17', fg(stretch(HEART, 20.5, 20, 59.5, 60), R(77, 17, 15, 4.3)))
+redo('mi40', [(c, q) for c, q in place(L['mi40'][2][:2], *json.load(open(HERE + '/boxes.json'))['mi40'])] + [(K, U(R(46, 35.5, 7.5, 22), R(46, 65, 7.5, 7)))]); redo('mi65', [('#d81f26', C(50, 50, 29)), (W, U(P('45.5,31 55,31 53.5,58 47,58'), C(50.3, 67, 5.3)))])
+for i, n in ((7, 1), (8, 2), (9, 2), (10, 3)): redo(f'mi{i}', fg(P('14,38 25,38 47,19 47,83 25,64 14,64'), *[S(f'M{x} {a}Q{x+q} 51 {x} {102-a}', 3.6, 'b') for x, a, q in ((53, 38, 10), (61, 31.5, 17), (69, 25, 24))[:n]]))
+redo('mi25', fg(X(P('30,38 72,38 67,51 22,51'), fat(stretch(PAD, 57.5, 47, 20.5, 15.5), 3)), stretch(PAD, 57.5, 47, 20.5, 15.5)))
+redo('mi57', fg(D('M14 28Q14 22 20 22H44Q48 22 50 25L51.5 28Q53 29.5 56 29.5H80Q86 29.5 86 36V74Q86 81 80 81H20Q14 81 14 75Z'))); redo('ke14', fg(S('M35 34Q36 20 50 20Q65 20 65 34Q65 43 57 48Q51 52 51 62', 10, 'b'), R(45.5, 69, 11, 11))); redo('ke13', fg(P('43,15 57,15 54.5,62 45.5,62'), R(44, 72, 12, 12))); redo('ke25', fg(D('M29 14C31 42 69 42 71 14H78C76 52 24 52 22 14Z')))
+redo('ke18', fg(R(45, 25, 8, 9), D('M45 49H53V58Q53 66 46 68L45 64.5Q49 63 49 58H45Z'))); redo('ke22', fg(D('M44 10H55V20Q54 32 46 35L44.5 31Q49 28 49 21H44Z')))
+redo('mi42', fg(X(R(30, 18, 40, 65, 8), R(37.5, 26, 25, 46)))); redo('sy83', fg(S('M24 80V61H76V80Q50 67 24 80Z', 1.6, 'b')))
+# every symbol sits exactly where the console's own does
+for i, b in json.load(open(HERE + '/boxes.json')).items():
+    L[i] = (*L[i][:2], place(L[i][2], *b), L[i][3])
 # ---------- chinese: GB18030 private-use slots and the real characters they stand for ----------
 CN = '2E81 20087 20089 200CC 2E84 3473 3447 2E88 2E8B 9FB4 359E 361A 360E 2E8C 2E97 396E 3918 9FB5 39CF 39DF 3A73 39D0 9FB6 9FB7 3B4E 3C6E 3CE0 2EA7 215D7 9FB8 2EAA 4056 415F 2EAE 4337 2EB3 2EB6 2EB7 2298F 43B1 43AC 2EBB 43DD 44D6 4661 464C 9FB9 4723 4729 477C 478D 2ECA 4947 497A 497D 4982 4983 4985 4986 499F 499B 49B7 49B6 9FBA 241FE 4CA3 4C9F 4CA0 4CA1 4C77 4CA2 4D13 4D14 4D15 4D16 4D17 4D18 4D19 4DAE 9FBB'.split()
 missing = []
