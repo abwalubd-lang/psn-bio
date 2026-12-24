@@ -104,7 +104,6 @@ function move(from, to) {
   });
 }
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-if (calm.matches) document.querySelector('.world svg').pauseAnimations();
 let drag = null;
 chips.addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b || e.button) return;

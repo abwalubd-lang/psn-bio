@@ -23,9 +23,7 @@ a{color:var(--blue);text-underline-offset:4px}
 header{--w:min(960px,100vw);overflow-x:clip;position:relative;z-index:2;padding:calc(18px + env(safe-area-inset-top,0px)) var(--side) 4px}
 .logo{position:relative;z-index:1;display:block;width:calc(var(--w)*.29);height:auto;margin:0 auto calc(var(--w)*-.085)}
 .world{width:var(--w);aspect-ratio:1206/595;margin:0 calc(50% - var(--w)/2) calc(var(--w)*-.145);background:url(img/map.webp) center/100% 100%}
-.world svg{display:block;width:100%;fill:none;stroke:#a9cdec;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.world svg>path{opacity:.4;stroke-dasharray:2 6}
-.world g{stroke:#fff;stroke-width:2.4}
+#links{display:block;width:100%;height:100%}
 h1{position:relative;margin-top:0;font-size:clamp(30px,5vw,46px);font-weight:700}
 .slide{font-feature-settings:"ss01"} /* the long tail that slides under the word */
 header p{margin-top:2px;color:var(--soft)}
@@ -97,8 +95,6 @@ footer{display:grid;gap:4px;padding:44px var(--side) calc(96px + env(safe-area-i
   header{padding-block:calc(14px + env(safe-area-inset-top,0px)) 6px}
   header{--w:122vw}
   .logo{width:min(50vw,250px);margin-bottom:-7vw}
-  .world g{stroke-width:4}
-  .world svg{stroke-width:2}
   header p{font-size:14px}
   h1{margin-top:0}
   .edge{box-shadow:inset 0 0 50px 4px #000}
