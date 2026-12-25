@@ -89,8 +89,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 #designs{padding:52px var(--side) 0;scroll-margin-top:24px}
 #designs>h2{font-size:32px;font-weight:700}
 .sub{margin-top:2px;font-size:16px;color:var(--soft);text-align:center}
-#oneline{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px;font-size:14px;line-height:1.5;color:#a9cbe6}
-#oneline svg{flex:none;width:16px}
+#oneline{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px;font:400 12px/1.6 "IBM Plex Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif;color:#9fb6ca}
+#oneline svg{flex:none;width:14px}
 .sorting #oneline{display:none}
 #moods{display:flex;justify-content:center;gap:6px;margin:12px auto 0;max-width:520px}
 #moods button{flex:1;border:1px solid var(--edge);border-radius:10px;background:var(--panel);color:#c3ccd8;font-size:18px}
@@ -125,6 +125,11 @@ footer img{display:block;width:168px;height:auto;margin:0 auto}
 
 #msg{position:fixed;z-index:3;inset-inline:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:fit-content;max-width:90vw;margin:auto;padding:10px 20px;border-radius:10px;background:var(--key-hi);font-size:15px;text-align:center;pointer-events:none}
 #msg:empty{display:none}
+
+/* the packed ones get a box each, five full rows of symbols */
+.full article{grid-template-columns:1fr 172px;padding:14px;container-type:inline-size}
+.full pre{grid-column:1/-1;grid-row:1;margin-bottom:6px;font-size:min(23px,3.5cqw);line-height:1.6;word-break:break-all}
+.full h3{text-align:start}
 
 @media(hover:hover){
   #grid button:hover{background:var(--key)}

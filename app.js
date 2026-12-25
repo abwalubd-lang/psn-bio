@@ -240,6 +240,8 @@ let mood = 0;
 const rise = (e, i) => calm.matches || e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 30, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
 function drawReady() {
   $('ready').replaceChildren(...DESIGNS[mood][1].map(([name, text]) => card({ name, text: make(text) })));
+  const full = DESIGNS[mood][0] === 'مليانة'; $('ready').classList.toggle('full', full);
+  $('sub').textContent = full ? 'أكثر من 120 رمز ورا بعض تعبّي النبذة كاملة' : 'كل نبذة مرتبة على سطر واحد مثل ما يعرضها السوني';
   [...$('moods').children].forEach((b, i) => b.setAttribute('aria-pressed', i === mood));
 }
 $('moods').append(...DESIGNS.map(([name], i) => {
