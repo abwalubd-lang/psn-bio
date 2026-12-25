@@ -7,6 +7,7 @@ const store = {
 };
 const ch = hex => String.fromCodePoint(parseInt(hex, 16));
 const make = s => s.replace(/\{(\w+)\}/g, (_, h) => ch(h));   // "{F875}" -> the symbol
+const flat = s => s.replace(/\r?\n/g, ' ');   // the console drops line breaks and glues the words together
 const NAMES = new Map(GROUPS.flatMap(g => g.items.map(([h, n]) => [ch(h), n])));
 const WIDE = new Set(GROUPS.find(g => g.id === 'lo').items.map(i => i[0]));
 const isSym = c => NAMES.has(c) || /\p{Co}/u.test(c);
@@ -42,7 +43,13 @@ function insert(s) {
   const [a, b] = sel; commit(bio.value.slice(0, a) + s + bio.value.slice(b), a + s.length);
   bio.scrollTop = a >= bio.value.length - s.length ? bio.scrollHeight : bio.scrollTop;
 }
+const noLines = () => say('السوني ما يدعم ترك سطر، استخدم زر فاصل');
+bio.addEventListener('beforeinput', e => {
+  if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+  e.preventDefault(); if (matchMedia('(pointer:coarse)').matches) bio.blur(); noLines();
+});
 bio.addEventListener('input', () => {
+  if (bio.value.includes('\n')) { const at = bio.selectionStart; bio.value = flat(bio.value); bio.setSelectionRange(at, at); noLines() }
   const now = Date.now(), merge = now - typingAt < 800; typingAt = now;
   commit(bio.value, bio.selectionStart, merge);
 });
@@ -54,7 +61,7 @@ bio.addEventListener('keydown', e => {
   if (e.code === 'KeyY') { e.preventDefault(); travel(future, past) }
 });
 
-// ---------- arranging: symbols, words, spaces and line breaks as movable pieces ----------
+// ---------- arranging: symbols, words and spaces as movable pieces ----------
 function pieces() {
   const out = []; let word = '';
   for (const c of bio.value) {
@@ -66,12 +73,12 @@ function pieces() {
 function drawChips() {
   const t = pieces(); if (picked >= t.length) picked = t.length - 1;
   chips.dir = /^[^\p{L}]*[\u0590-\u08ff]/u.test(bio.value.replace(/\p{Co}/gu, 'a')) ? 'rtl' : 'ltr';
-  chips.replaceChildren(...t.flatMap((s, i) => {
+  chips.replaceChildren(...t.map((s, i) => {
     const b = document.createElement('button'); b.dataset.i = i; b.setAttribute('aria-pressed', i === picked);
-    b.textContent = s === '\n' ? '↵' : /\s/.test(s) ? '␣' : s;
-    b.setAttribute('aria-label', NAMES.get(s) || (s === '\n' ? 'سطر جديد' : s === ' ' ? 'مسافة' : s));
+    b.textContent = /\s/.test(s) ? '␣' : s;
+    b.setAttribute('aria-label', NAMES.get(s) || (s === ' ' ? 'مسافة' : s));
     if (/\s/.test(s)) b.className = 'ws';
-    return s === '\n' ? [b, document.createElement('i')] : [b];
+    return b;
   }));
   if (!t.length) chips.textContent = 'أضف رموز أول، ثم رتبها هنا';
   for (const id of ['prev', 'next', 'dup', 'del']) $(id).disabled = picked < 0;
@@ -128,7 +135,7 @@ $('prev').onclick = () => move(picked, picked - 1); $('next').onclick = () => mo
 $('dup').onclick = edit(t => t.splice(picked + 1, 0, t[picked++]));
 $('del').onclick = edit(t => { t.splice(picked, 1); picked = Math.min(picked, t.length - 1) });
 $('undo').onclick = () => travel(past, future);
-$('space').onclick = () => insert(' '); $('line').onclick = () => insert('\n');
+$('space').onclick = () => insert(' '); $('bar').onclick = () => insert(' | ');
 $('back').onclick = () => {
   let [a, b] = sel; if (a === b) a -= ([...bio.value.slice(0, a)].pop() || '').length;
   commit(bio.value.slice(0, a) + bio.value.slice(b), a);
@@ -148,7 +155,7 @@ async function copy(text, button) {
   clearTimeout(button.timer); button.timer = setTimeout(() => { button.classList.remove('done'); button.textContent = 'نســـخ' }, 3000);
 }
 $('copy').onclick = () => copy(bio.value, $('copy'));
-let saved = store.get('saved', []);
+let saved = store.get('saved', []).map(flat);
 function card({ name, text }, remove) {
   const box = document.createElement('article'), row = document.createElement('div');
   const add = (to, tag, t, c = '') => { const e = document.createElement(tag); e.textContent = t; e.className = c; to.append(e); return e };
@@ -227,7 +234,7 @@ for (const type of ['pointerup', 'pointercancel']) document.addEventListener(typ
 document.addEventListener('keydown', e => { if (e.key === 'Escape') typing()?.blur() });
 
 // ---------- start ----------
-try { localStorage.removeItem('psnbio.draft'); shown = bio.value = sessionStorage.getItem('psnbio.now') || '' } catch {}
+try { localStorage.removeItem('psnbio.draft'); shown = bio.value = flat(sessionStorage.getItem('psnbio.now') || '') } catch {}
 sel = [shown.length, shown.length];
 let mood = 0;
 const rise = (e, i) => calm.matches || e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 30, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
